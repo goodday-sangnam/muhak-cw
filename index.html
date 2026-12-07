@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6048d8">
+  <title>모아 · 영업관리 포털</title>
+  <style>
+    :root {
+      --purple: #654cdb;
+      --purple-light: #eeeaff;
+      --ink: #1d2340;
+      --muted: #78809a;
+      --line: #e4e6f0;
+      --bg: #f5f6fb;
+      --white: #fff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 248px;
+      padding: 24px 17px;
+      display: flex;
+      flex-direction: column;
+      background: var(--white);
+      border-right: 1px solid var(--line);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 22px;
+      font-weight: 800;
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      color: white;
+      background: var(--purple);
+      border-radius: 12px;
+      box-shadow: 0 5px 12px #654cdb38;
+    }
+    .workspace {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin: 31px 1px 28px;
+      padding: 13px;
+      background: #fafaff;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+    }
+    .workspace-icon { color: var(--purple); font-size: 21px; }
+    .workspace b, .workspace small, .profile b, .profile small { display: block; }
+    .workspace b, .profile b { font-size: 13px; }
+    .workspace small, .profile small {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .nav-label {
+      margin: 10px 12px 8px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .nav-link {
+      display: block;
+      margin: 3px 0;
+      padding: 12px;
+      color: #505773;
+      text-decoration: none;
+      border-radius: 9px;
+      font-size: 14px;
+    }
+    .nav-link.active {
+      color: var(--purple);
+      background: var(--purple-light);
+      font-weight: 700;
+    }
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: auto;
+      padding: 14px 5px 3px;
+      border-top: 1px solid var(--line);
+    }
+    .avatar {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      color: var(--purple);
+      background: var(--purple-light);
+      border-radius: 50%;
+    }
+    .main { margin-left: 248px; }
+    .topbar {
+      height: 62px;
+      padding: 0 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: white;
+      border-bottom: 1px solid var(--line);
+    }
+    .crumb { color: var(--muted); font-size: 13px; }
+    .crumb strong { color: var(--ink); }
+    .top-right { display: flex; align-items: center; gap: 12px; }
+    .saved-label { color: #27815e; font-size: 12px; }
+    main.content { max-width: 1500px; margin: auto; padding: 38px 40px 50px; }
+    .page-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 25px;
+    }
+    h1 { margin: 0; font-size: 30px; letter-spacing: -1px; }
+    h2 { margin: 0; font-size: 17px; }
+    .subtitle { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+    .filters { display: flex; gap: 9px; }
+    .filters select, .form-grid input {
+      min-height: 40px;
+      padding: 8px 11px;
+      color: var(--ink);
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card, .panel {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      box-shadow: 0 3px 10px #27305b05;
+    }
+    .card { min-height: 148px; padding: 21px 23px; }
+    .card.featured {
+      color: white;
+      background: linear-gradient(135deg, #6046d2, #795ce5);
+      border: 0;
+    }
+    .card-label { color: #68708b; font-size: 13px; font-weight: 700; }
+    .featured .card-label { color: #f3efff; }
+    .card-value {
+      margin-top: 14px;
+      font-size: 31px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+    .card-value small { margin-left: 4px; font-size: 14px; font-weight: 600; }
+    .card-note { margin-top: 9px; color: var(--muted); font-size: 12px; }
+    .featured .card-note { color: #eee9ff; }
+    .panels {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 17px;
+      margin-bottom: 18px;
+    }
+    .panel { padding: 21px 23px; }
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .panel-sub { margin-top: 6px; color: var(--muted); font-size: 12px; }
+    .chart { height: 220px; margin-top: 19px; }
+    .chart svg { width: 100%; height: 100%; overflow: visible; }
+    .chart-label { fill: #8088a0; font-size: 11px; }
+    .rank-item { margin-top: 23px; }
+    .rank-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .rank-track {
+      height: 6px;
+      margin-top: 9px;
+      background: #f0eff7;
+      border-radius: 9px;
+    }
+    .rank-fill { height: 100%; background: var(--purple); border-radius: inherit; }
+    .table-panel { padding: 0; overflow: hidden; }
+    .table-title {
+      padding: 20px 23px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 700px; }
+    th, td {
+      padding: 13px 18px;
+      border-top: 1px solid var(--line);
+      text-align: left;
+      font-size: 13px;
+    }
+    th { color: #737b95; background: #fafaff; font-size: 12px; font-weight: 600; }
+    td.amount { font-weight: 700; }
+    .empty { padding: 32px; color: var(--muted); text-align: center; }
+    .button {
+      padding: 9px 13px;
+      color: var(--ink);
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+    }
+    .button.primary { color: white; background: var(--purple); border-color: var(--purple); }
+    .button.danger { padding: 6px 9px; color: #a54343; }
+    .form-panel { display: none; margin-bottom: 18px; }
+    .form-panel.open { display: block; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 15px;
+    }
+    .form-grid label { display: grid; gap: 6px; color: #626a84; font-size: 12px; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .status { min-height: 18px; margin-top: 10px; color: #27815e; font-size: 12px; }
+    @media (max-width: 1050px) {
+      .sidebar { width: 205px; }
+      .main { margin-left: 205px; }
+      main.content { padding: 30px 24px; }
+      .cards { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 720px) {
+      .sidebar { position: static; width: auto; padding: 14px 17px; }
+      .workspace, .nav-label, .nav-link:not(.active), .profile { display: none; }
+      .nav-link.active { display: inline-block; margin: 12px 0 0; padding: 8px 10px; }
+      .main { margin-left: 0; }
+      .topbar { height: 52px; padding: 0 17px; }
+      main.content { padding: 24px 15px; }
+      .page-head { align-items: flex-start; flex-direction: column; }
+      .filters { width: 100%; }
+      .filters select { flex: 1; min-width: 0; }
+      .cards { gap: 10px; }
+      .card { min-height: 125px; padding: 16px; }
+      .card-value { font-size: 25px; }
+      .panels { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .saved-label { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">▥</span><span>모아 포털</span></div>
+    <div class="workspace">
+      <span class="workspace-icon">▦</span>
+      <div><b>영업관리팀</b><small>영업 현황 관리</small></div>
+    </div>
+    <div class="nav-label">워크스페이스</div>
+    <a class="nav-link active" href="#overview">▦　종합 현황</a>
+    <div class="nav-label">업무 관리</div>
+    <a class="nav-link" href="#sales">▤　거래처 판매</a>
+    <a class="nav-link" href="#sales">▣　매출 관리</a>
+    <div class="profile">
+      <span class="avatar">♙</span>
+      <div><b>포털 관리자</b><small>브라우저 저장 방식</small></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">▦　워크스페이스　›　<strong>종합 현황</strong></div>
+      <div class="top-right"><span id="savedLabel" class="saved-label">자동 저장됨</span></div>
+    </header>
+
+    <main id="overview" class="content">
+      <div class="page-head">
+        <div>
+          <h1>종합 현황</h1>
+          <p class="subtitle">판매와 실적을 한눈에 확인하세요.</p>
+        </div>
+        <div class="filters">
+          <select id="branchFilter" aria-label="지점 선택">
+            <option value="">전체 지점</option>
+          </select>
+          <select id="monthFilter" aria-label="조회 월 선택"></select>
+        </div>
+      </div>
+
+      <section class="cards">
+        <article class="card featured">
+          <div class="card-label">총 매출액</div>
+          <div class="card-value"><span id="totalAmount">0</span><small>만원</small></div>
+          <div class="card-note">선택한 월 매출 합계</div>
+        </article>
+        <article class="card">
+          <div class="card-label">총 판매량</div>
+          <div class="card-value"><span id="totalQuantity">0</span><small>개</small></div>
+          <div class="card-note">선택한 월 판매 수량</div>
+        </article>
+        <article class="card">
+          <div class="card-label">거래처 수</div>
+          <div class="card-value"><span id="dealerCount">0</span><small>곳</small></div>
+          <div class="card-note">선택한 월 거래처</div>
+        </article>
+        <article class="card">
+          <div class="card-label">판매 등록 건수</div>
+          <div class="card-value"><span id="recordCount">0</span><small>건</small></div>
+          <div class="card-note">선택한 월 판매 기록</div>
+        </article>
+      </section>
+
+      <section class="panels">
+        <article class="panel">
+          <div class="panel-head">
+            <div><h2>월별 판매 추이</h2><div class="panel-sub">최근 6개월 매출액</div></div>
+          </div>
+          <div id="chart" class="chart"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-head">
+            <div><h2>지점별 매출 순위</h2><div class="panel-sub">선택한 월 기준</div></div>
+          </div>
+          <div id="ranking"></div>
+        </article>
+      </section>
+
+      <section id="formPanel" class="panel form-panel">
+        <h2>판매 기록 추가</h2>
+        <form id="saleForm">
+          <div class="form-grid">
+            <label>지점<input id="saleBranch" placeholder="예: 경기지점" required></label>
+            <label>거래처<input id="saleDealer" placeholder="거래처명" required></label>
+            <label>담당자<input id="saleManager" placeholder="담당자 이름"></label>
+            <label>판매 월<input id="saleMonth" type="month" required></label>
+            <label>판매량 (개)<input id="saleQuantity" type="number" min="0" value="0" required></label>
+            <label>매출액 (만원)<input id="saleAmount" type="number" min="0" step="1" value="0" required></label>
+          </div>
+          <div class="form-actions">
+            <button id="cancelAdd" class="button" type="button">취소</button>
+            <button class="button primary" type="submit">저장</button>
+          </div>
+        </form>
+        <div id="formStatus" class="status"></div>
+      </section>
+
+      <section id="sales" class="panel table-panel">
+        <div class="table-title">
+          <div><h2>주요 거래처</h2><div class="panel-sub">선택한 월의 판매 기록</div></div>
+          <button id="addButton" class="button primary">＋ 판매 기록 추가</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>순위</th><th>거래처</th><th>담당 지점</th><th>담당자</th>
+                <th>판매량</th><th>매출액</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="salesRows"></tbody>
+          </table>
+        </div>
+        <div id="pageStatus" class="status" style="padding:0 20px"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const money = (value) => Number(value || 0).toLocaleString("ko-KR");
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[char]));
+    const localMonth = (date) =>
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const currentMonth = localMonth(new Date());
+    const storageKey = "moa-sales-records-v1";
+
+    function makeSampleRecords() {
+      const branches = ["경기지점", "서울지점", "인천지점"];
+      const dealers = [
+        ["바른상사", "이수민"],
+        ["한빛유통", "김도윤"],
+        ["새봄약품", "박서연"],
+        ["정우메디칼", "최지훈"],
+        ["온누리상사", "정하은"]
+      ];
+      const rows = [];
+      for (let offset = 5; offset >= 0; offset--) {
+        const date = new Date();
+        date.setDate(1);
+        date.setMonth(date.getMonth() - offset);
+        const month = localMonth(date);
+        dealers.forEach(([dealer, manager], index) => {
+          rows.push({
+            id: `sample-${month}-${index}`,
+            branch: branches[index % branches.length],
+            dealer,
+            manager,
+            month,
+            quantity: 180 + index * 75 + (5 - offset) * 13,
+            amount: 280 + index * 190 + (5 - offset) * 37
+          });
+        });
+      }
+      return rows;
+    }
+
+    function loadSavedRecords() {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        return saved ? JSON.parse(saved) : makeSampleRecords();
+      } catch {
+        return makeSampleRecords();
+      }
+    }
+
+    let records = loadSavedRecords();
+
+    function saveRecords() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(records));
+        $("#savedLabel").textContent = "자동 저장됨";
+      } catch {
+        $("#savedLabel").textContent = "저장 공간을 사용할 수 없습니다";
+      }
+    }
+
+    function setupMonthOptions() {
+      const select = $("#monthFilter");
+      const date = new Date();
+      for (let i = 0; i < 12; i++) {
+        const monthDate = new Date(date.getFullYear(), date.getMonth() - i, 1);
+        const value = localMonth(monthDate);
+        select.add(new Option(
+          `${monthDate.getFullYear()}년 ${monthDate.getMonth() + 1}월`,
+          value
+        ));
+      }
+      select.value = currentMonth;
+      $("#saleMonth").value = currentMonth;
+    }
+
+    function selectedRecords() {
+      const month = $("#monthFilter").value;
+      const branch = $("#branchFilter").value;
+      return records.filter((row) =>
+        row.month === month && (!branch || row.branch === branch)
+      );
+    }
+
+    function renderChart() {
+      const [year, monthNumber] = $("#monthFilter").value.split("-").map(Number);
+      const points = [];
+      for (let i = 5; i >= 0; i--) {
+        const date = new Date(year, monthNumber - 1 - i, 1);
+        const month = localMonth(date);
+        const total = records
+          .filter((row) =>
+            row.month === month &&
+            (!$("#branchFilter").value || row.branch === $("#branchFilter").value)
+          )
+          .reduce((sum, row) => sum + Number(row.amount || 0), 0);
+        points.push({ label: `${date.getMonth() + 1}월`, value: total });
+      }
+
+      const max = Math.max(...points.map((point) => point.value), 1);
+      const width = 620*
