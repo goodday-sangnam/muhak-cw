@@ -4,20 +4,22 @@ The project uses Supabase project `https://amvbuxcxlojusgfrqsfu.supabase.co` wit
 
 ## Accounts and access
 
-- Admin account: `jinyeongjin67@gmail.com`; only this account can write, as enforced by RLS.
+- Admin account: `jinyeongjin67@gmail.com`; only this account can write, as enforced by database RLS.
 - Shared read-only account: `muhak@gmail.com`; the same viewer password can be shared with authorized viewers.
-- The site login is available at `shared-portal.html`. It offers separate viewer/admin modes and asks for a password only. Passwords must never be committed or shared in chat.
+- Open `shared-portal.html` for the Supabase-backed sign-in page. Do not use the legacy standalone `index.html` when you need shared/cloud data.
+
+## Automatic cloud saving
+
+The portal reads annual sales, product sales, and organization records from Supabase after login. Any successful add/edit/delete action by the admin on any computer or mobile device is automatically synchronized to the corresponding Supabase table. The other devices see the shared data after they sign in or reload the portal. A cloud-save status appears in the portal header; if a save fails, an error is shown. Do not assume a failed save succeeded.
+
+Only records created or changed after using `shared-portal.html` are automatically synchronized. The first admin login on a browser with existing local-only records can seed an empty Supabase table from that browser. If the cloud table already contains records, it is treated as authoritative and copied into the browser; it will not merge a second browser's local data. Before relying on the portal, verify any older records from other browsers separately and do not clear local browser data until migration is verified.
 
 ## Database
 
 Run `supabase-setup.sql` in the SQL Editor for the project URL above. It creates `portal_annual_sales`, `portal_product_sales`, and `portal_organizations`, enables RLS, allows authenticated users to read, and grants write access only to the admin email. Running it again is safe.
 
-## First data migration and ongoing sync
+Create both users under Supabase Authentication > Users. Do not put either password in chat, source code, or repository files. Rotate the shared viewer password in Supabase if it is disclosed.
 
-The shared portal bridge loads those three tables into the existing portal interface after Supabase login. On the first admin login, if an individual table is empty, its records in that browser's localStorage are copied to Supabase. This is a one-time bootstrap; do not clear old browser data until checking both devices. Thereafter admin changes to those collections are synced to Supabase and authenticated viewer sessions read the shared tables.
+## Access control and limitations
 
-For the first migration, sign in as the admin from the computer/browser that currently contains the original data. Once the records appear, open the same shared-portal page on the phone and sign in with the viewer account to verify. If there are multiple data-containing browsers, the initial migration copies from only the admin browser; do not use the file-transfer/import feature on an already seeded database without checking for duplicates.
-
-## Limitations
-
-The legacy `index.html` remains the underlying UI and should be opened through `shared-portal.html` for shared access. Its old local login is not the security boundary for Supabase; RLS is. Treat the shared viewer password as a credential for everyone who knows it, and rotate it in Supabase if it is disclosed.
+The existing `index.html` is the underlying legacy UI. It is loaded by the shared portal after Supabase login. Database RLS is the security boundary, not the role labels or buttons in the UI. Do not expose a service_role or secret key in browser code.
