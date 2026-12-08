@@ -8,6 +8,10 @@ The project uses Supabase project `https://amvbuxcxlojusgfrqsfu.supabase.co` wit
 - Shared read-only account: `muhak@gmail.com`; the same viewer password can be shared with authorized viewers.
 - Open `shared-portal.html` for the Supabase-backed sign-in page. Do not use the legacy standalone `index.html` when you need shared/cloud data.
 
+## Change a password
+
+After signing in through `shared-portal.html`, choose **비밀번호 변경** in the top bar. Enter the current password, then the new password twice (minimum 8 characters). The app verifies the current password with Supabase Auth and updates that same account. No password is stored in this repository. Changing the shared viewer account password affects every viewer using `muhak@gmail.com`; tell authorized viewers the new password securely.
+
 ## Automatic cloud saving
 
 The portal reads annual sales, product sales, and organization records from Supabase after login. Any successful add/edit/delete action by the admin on any computer or mobile device is automatically synchronized to the corresponding Supabase table. The other devices see the shared data after they sign in or reload the portal. A cloud-save status appears in the portal header; if a save fails, an error is shown. Do not assume a failed save succeeded.
