@@ -1,17 +1,22 @@
 # Supabase setup for the portal
 
-This repository now has the public browser connection settings in `supabase-config.js` and a database schema/policy script in `supabase-setup.sql`.
+## Current integration status
 
-## Important status
+`supabase-config.js` contains the browser-safe project URL and publishable key. `supabase-setup.sql` creates the shared data tables, enables RLS, allows authenticated users to read, and allows only `jinyeongjin67@gmail.com` to write.
 
-These files prepare the Supabase project, but the portal's existing `index.html` still uses browser-local storage. The site will not sync between computers and phones until its application code is updated to use Supabase and Supabase Auth. Do not consider the integration complete yet.
+The portal application still needs its login and all data operations switched from localStorage to Supabase before multi-device sharing works. Existing browser-local records must be migrated once after that integration. Do not delete the original browser data until migration is verified.
 
-## Configure the database securely
+## Database setup
 
-1. In Supabase, create an administrator account under **Authentication > Users**. Use an email/password that is not shared in this chat.
-2. Open `supabase-setup.sql`. Replace all three occurrences of `ADMIN_EMAIL@example.com` with that exact admin email address.
-3. Open **SQL Editor**, paste the updated SQL, and run it.
-4. Create separate authenticated accounts for people who should be able to view the portal. The policies allow authenticated users to read; only the designated admin email can write.
-5. Do not put a `service_role` or secret key in this repository or in browser code.
+The account `jinyeongjin67@gmail.com` must exist in Supabase Authentication > Users. Run the current `supabase-setup.sql` in the SQL Editor for the project whose URL is `https://amvbuxcxlojusgfrqsfu.supabase.co`.
 
-After the SQL has run, the application code still needs Supabase Auth login and database read/write integration before records will be shared. Existing localStorage data must also be imported once to seed the tables.
+Tables created:
+- `portal_annual_sales`
+- `portal_product_sales`
+- `portal_organizations`
+
+Policies require authentication to read and restrict writes to the designated admin email. Create separate Supabase Auth users for portal viewers. Never place a service_role/secret key in browser code or this repository.
+
+## Security note
+
+The existing legacy portal password is hard-coded in its page and is not suitable for protecting shared database writes. The completed application integration must use Supabase Auth sessions, with the RLS policies as the authoritative access control.
