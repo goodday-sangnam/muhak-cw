@@ -19,7 +19,7 @@
 <script>
 (()=>{'use strict';
 const VIEWER_EMAIL='muhak@gmail.com',ADMIN_EMAIL='jinyeongjin67@gmail.com';
-const stores={'moa-annual-sales-v1':'portal_annual_sales','moa-product-sales-v1':'portal_product_sales','moa-organizations-v1':'portal_organizations'};
+const stores={'moa-annual-sales-v1':'portal_annual_sales','moa-product-sales-v1':'portal_product_sales','moa-organizations-v1':'portal_organizations','moa-performance-v1':'portal_performance'};
 const $=s=>document.querySelector(s),client=window.supabase?.createClient(window.MUHAK_SUPABASE?.url||'',window.MUHAK_SUPABASE?.key||'');let mode='viewer',activeRole=null,queues={},syncChannel=null;
 function setMode(m){mode=m;$('#viewerMode').classList.toggle('active',m==='viewer');$('#adminMode').classList.toggle('active',m==='admin');$('#password').value='';$('#password').focus()}
 $('#viewerMode').addEventListener('click',()=>setMode('viewer'));$('#adminMode').addEventListener('click',()=>setMode('admin'));
