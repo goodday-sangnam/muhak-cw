@@ -1,6 +1,6 @@
 const startPage = new URL('shared-portal.html', self.registration.scope);
 const offlinePage = new URL('portal-offline.html', self.registration.scope);
-const cacheName = 'muhak-cw-portal-offline-v1';
+const cacheName = 'muhak-cw-portal-offline-v2';
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache =>
