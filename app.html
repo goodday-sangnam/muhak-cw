@@ -114,4 +114,27 @@ setMonthlyDates();detailControl('#salesGoalProduct','#salesGoalDetail','#salesGo
 })();
 </script>
 <script src="./revenue.js?v=3"></script>
+<script>
+(()=>{
+  const page=document.querySelector('#page-dealers');
+  const first=document.createElement('section');
+  first.id='primaryDealerPage';
+  first.hidden=true;
+  while(page.firstChild)first.appendChild(page.firstChild);
+  first.querySelector('h1').textContent='1차 거래처 관리';
+  first.insertAdjacentHTML('afterbegin','<div class="performance-page-head"><button class="btn" type="button" data-dealer-back>‹ 거래처 관리</button></div>');
+  page.innerHTML='<div id="dealerChooser"><div class="head"><div><h1>거래처 관리</h1><p class="sub">관리할 항목을 선택하세요.</p></div></div><div class="performance-chooser"><button class="performance-choice" type="button" data-dealer-view="primary"><strong>1차 거래처 관리</strong><span>거래처별 연간 목표와 월별 판매 실적</span></button><button class="performance-choice" type="button" data-dealer-view="secondary"><strong>차상위 판매처 관리</strong><span>차상위 판매처 관리</span></button></div></div><section id="secondaryDealerPage" hidden><div class="performance-page-head"><button class="btn" type="button" data-dealer-back>‹ 거래처 관리</button><h2>차상위 판매처 관리</h2></div></section>';
+  page.appendChild(first);
+  const chooser=page.querySelector('#dealerChooser'),secondary=page.querySelector('#secondaryDealerPage');
+  function showChooser(){chooser.hidden=false;first.hidden=true;secondary.hidden=true;window.scrollTo(0,0)}
+  page.addEventListener('click',event=>{
+    const choice=event.target.closest('[data-dealer-view]');
+    if(choice){chooser.hidden=true;first.hidden=choice.dataset.dealerView!=='primary';secondary.hidden=choice.dataset.dealerView!=='secondary';window.scrollTo(0,0)}
+    else if(event.target.closest('[data-dealer-back]'))showChooser();
+  });
+  document.querySelector('.nav-link[data-page="dealers"]').addEventListener('click',showChooser);
+  document.querySelector('#appGrid').addEventListener('click',event=>{if(event.target.closest('[data-open="dealers"]'))showChooser()});
+  window.addEventListener('hashchange',()=>{if(location.hash==='#dealers')showChooser()});
+})();
+</script>
 </body></html>
