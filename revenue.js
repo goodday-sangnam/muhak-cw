@@ -24,7 +24,7 @@
   const page = $('#page-revenue');
   const legacy = document.createElement('details');
   legacy.className = 'panel';
-  legacy.innerHTML = '<summary><strong>기존 매출 자료</strong></summary><p class="panel-sub">이전 방식으로 저장된 자료입니다. 기존 누계는 새 자동 집계에 포함하지 않습니다.</p>';
+  legacy.hidden = true;
   const head = page.querySelector('.head');
   head.querySelector('.sub').textContent = '일별 실적을 입력하면 선택한 날짜까지의 월 누계와 달성률이 자동 계산됩니다.';
   while (head.nextElementSibling) legacy.appendChild(head.nextElementSibling);
