@@ -30,9 +30,10 @@
   const first = $('#primaryDealerPage');
   const head = first.querySelector('.head');
   head.querySelector('.sub').textContent = '병소주 판매량을 일자별로 입력하면 월별·주차별 합계와 월 목표 대비 진도율이 계산됩니다.';
+  head.querySelector('#dealerYearFilter').hidden = true;
   const old = document.createElement('details');
   old.className = 'panel';
-  old.innerHTML = '<summary><strong>기존 거래처 자료 (만원)</strong></summary><p class="panel-sub">기존 자료는 금액 단위이므로 아래 병소주 판매량(본)과 합산하지 않습니다.</p>';
+  old.hidden = true;
   while (head.nextElementSibling) old.appendChild(head.nextElementSibling);
   first.insertAdjacentHTML('beforeend',`
     <div class="panel"><div class="form-grid"><label>조회 기준일<input id="pdDate" type="date" required></label><label>일자별 조회 주차<select id="pdWeek"></select></label></div><p class="panel-sub">선택한 날짜까지의 실적입니다. 주차는 월요일부터 일요일까지이며, 월이 바뀌면 1주차부터 시작합니다. 단위: 본</p></div>
