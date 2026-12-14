@@ -4,8 +4,8 @@ The project uses Supabase project `https://amvbuxcxlojusgfrqsfu.supabase.co` wit
 
 ## Accounts and access
 
-- Admin account: `jinyeongjin67@gmail.com`; only this account can write, as enforced by database RLS.
-- Shared read-only account: `muhak@gmail.com`; the same viewer password can be shared with authorized viewers.
+- Admin account: `jinyeongjin67@gmail.com`; can manage all records.
+- Shared viewer account: `muhak@gmail.com`; can create and edit secondary dealers and organizations, but cannot delete records or write other categories.
 - Open `shared-portal.html` for the Supabase-backed sign-in page. Do not use the legacy standalone `index.html` when you need shared/cloud data.
 
 ## Change a password
@@ -20,7 +20,7 @@ Only records created or changed after using `shared-portal.html` are automatical
 
 ## Database
 
-Run `supabase-setup.sql` in the SQL Editor for the project URL above. It creates `portal_annual_sales`, `portal_product_sales`, and `portal_organizations`, enables RLS, allows authenticated users to read, and grants write access only to the admin email. Running it again is safe.
+Run `supabase-setup.sql` in the SQL Editor for the project URL above. It creates the portal tables and configures RLS. **Existing deployments must run it again** to enable viewer creation and editing of secondary dealers and organizations; until then Supabase rejects those writes. Running it again is safe.
 
 Create both users under Supabase Authentication > Users. Do not put either password in chat, source code, or repository files. Rotate the shared viewer password in Supabase if it is disclosed.
 

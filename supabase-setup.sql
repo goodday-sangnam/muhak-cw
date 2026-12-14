@@ -66,3 +66,25 @@ create policy "portal admin manages performance" on public.portal_performance
 grant usage on schema public to authenticated;
 grant select on table public.portal_performance to authenticated;
 grant insert, update, delete on table public.portal_performance to authenticated;
+
+-- The shared viewer may create and edit secondary dealers and organizations,
+-- but cannot delete them or change other annual-sales records.
+grant select, insert, update on public.portal_annual_sales, public.portal_organizations to authenticated;
+drop policy if exists "viewer inserts secondary dealers" on public.portal_annual_sales;
+create policy "viewer inserts secondary dealers" on public.portal_annual_sales
+  for insert to authenticated
+  with check ((auth.jwt() ->> 'email') = 'muhak@gmail.com' and data ->> 'recordType' = 'secondaryDealer');
+drop policy if exists "viewer updates secondary dealers" on public.portal_annual_sales;
+create policy "viewer updates secondary dealers" on public.portal_annual_sales
+  for update to authenticated
+  using ((auth.jwt() ->> 'email') = 'muhak@gmail.com' and data ->> 'recordType' = 'secondaryDealer')
+  with check ((auth.jwt() ->> 'email') = 'muhak@gmail.com' and data ->> 'recordType' = 'secondaryDealer');
+drop policy if exists "viewer inserts organizations" on public.portal_organizations;
+create policy "viewer inserts organizations" on public.portal_organizations
+  for insert to authenticated
+  with check ((auth.jwt() ->> 'email') = 'muhak@gmail.com');
+drop policy if exists "viewer updates organizations" on public.portal_organizations;
+create policy "viewer updates organizations" on public.portal_organizations
+  for update to authenticated
+  using ((auth.jwt() ->> 'email') = 'muhak@gmail.com')
+  with check ((auth.jwt() ->> 'email') = 'muhak@gmail.com');
