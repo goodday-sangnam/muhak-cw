@@ -91,5 +91,10 @@
     }
   });
   document.querySelector('#loginForm').addEventListener('submit',render);
+  window.addEventListener('portal-bulk-deleted',event=>{
+    if (event.detail.key!==key) return;
+    if (event.detail.ids.includes($('#secondaryId').value)) reset();
+    render();
+  });
   render();
 })();

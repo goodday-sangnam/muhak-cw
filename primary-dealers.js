@@ -102,7 +102,7 @@
     for (const group of sections.values()) {
       for (const account of group) {
         const target = goals.find(goal=>goal.accountId===account.id);
-        markup += `<tr><td>${esc(account.region)}</td><td>${esc(account.manager)}</td><td>${esc(account.name)}</td>${cells(summary([account]))}<td class="admin-column" ${isAdmin()?'':'hidden'}>${action('editAccount',account.id,'수정')} ${action('deleteAccount',account.id,'삭제')} ${target?action('editGoal',target.id,'목표 수정'):''}</td></tr>`;
+        markup += `<tr><td>${esc(account.region)}</td><td>${esc(account.manager)}</td><td>${esc(account.name)}</td>${cells(summary([account]))}<td class="admin-column" ${isAdmin()?'':'hidden'}>${action('editAccount',account.id,'수정')} ${action('deleteAccount',account.id,'삭제')} ${target?action('editGoal',target.id,'목표 수정')+' '+action('deleteGoal',target.id,'목표 삭제'):''}</td></tr>`;
       }
       markup += `<tr><td>${esc(group[0].region)}</td><td>${esc(group[0].manager)}</td><td><strong>소계</strong></td>${cells(summary(group))}<td class="admin-column" ${isAdmin()?'':'hidden'}>-</td></tr>`;
     }
@@ -155,15 +155,23 @@
     if (previousMonth!==date.slice(0,7)) { $('#pdGoalForm').reset(); $('#pdGoalStatus').textContent=''; }
     $('#pdDailyStatus').textContent='일일 판매량을 저장했습니다.'; render();
   });
-  first.addEventListener('click',event=>{
+  first.addEventListener('click',async event=>{
     const button=event.target.closest('[data-pd-action]'); if (!button||!isAdmin()) return;
     const action=button.dataset.pdAction,id=button.dataset.id,rows=read(key),type=action.endsWith('Account')?'primaryDealer':action.endsWith('Goal')?'primaryDealerGoal':'primaryDealerDaily',item=find(rows,type,id);
     if (!item) { alert('해당 자료를 찾을 수 없습니다. 새로고침해 주세요.'); return; }
     if (action==='deleteAccount') {
-      if (!confirm('거래처와 이 거래처에 등록된 모든 월 목표 및 일일 실적을 삭제할까요?')) return;
-      write(rows.filter(r=>r.id!==id&&!(['primaryDealerGoal','primaryDealerDaily'].includes(r.recordType)&&r.accountId===id))); render();
+      if (rows.some(r=>['primaryDealerGoal','primaryDealerDaily'].includes(r.recordType)&&r.accountId===id)) { alert('연결된 월 목표 또는 일일 실적이 있어 거래처를 삭제할 수 없습니다.'); return; }
+      if (!confirm('이 거래처를 삭제할까요?')) return;
+      try {
+        if (window.parent===window||typeof window.parent.portalDeleteRecords!=='function') throw new Error('공유 포털을 새로고침해 주세요.');
+        await window.parent.portalDeleteRecords(key,[id],true);
+        window.dispatchEvent(new CustomEvent('portal-bulk-deleted',{detail:{key,ids:[id]}}));
+      } catch(error) { alert('삭제 실패: '+error.message); }
     } else if (action==='deleteDaily') {
       if (!confirm('이 일일 판매 실적을 삭제할까요?')) return;
+      write(rows.filter(r=>r.id!==id)); render();
+    } else if (action==='deleteGoal') {
+      if (!confirm('이 달의 거래처 목표를 삭제할까요?')) return;
       write(rows.filter(r=>r.id!==id)); render();
     } else if (action==='editAccount') {
       $('#pdAccountId').value=id; $('#pdRegion').value=item.region; $('#pdManager').value=item.manager; $('#pdName').value=item.name; $('#pdAccountForm').closest('details').open=true; $('#pdAccountForm').scrollIntoView({behavior:'smooth'});
@@ -175,4 +183,10 @@
   });
   $('#loginForm').addEventListener('submit',render);
   window.addEventListener('revenue-data-changed',render);
+  window.addEventListener('portal-bulk-deleted',event=>{
+    if (event.detail.key!==key) return;
+    if (event.detail.ids.includes($('#pdAccountId').value)) accountReset();
+    if (event.detail.ids.includes($('#pdDailyId').value)) dailyReset();
+    render();
+  });
 })();

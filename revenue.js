@@ -46,7 +46,7 @@
         <form id="revDailyForm"><input id="revDailyId" type="hidden"><div class="form-grid"><label>일자<input id="revDailyDate" type="date" required></label><label>담당자<input id="revDailyManager" required></label><label>구분<select id="revDailyGroup" required></select></label><label>품목<input id="revDailyProduct" list="revDailyOptions" required><datalist id="revDailyOptions"></datalist></label><label>일일 순매출 (천원)<input id="revDailyNet" type="number" min="0" step="0.01" required></label><label>일일 판매량 (본)<input id="revDailyQty" type="number" min="0" step="1" required></label></div><div class="actions"><button class="btn" type="button" id="revDailyReset">입력 초기화</button><button class="btn primary">실적 저장</button></div><div class="status" id="revDailyStatus" role="status"></div></form>
       </section>
     </section>
-    <section class="panel tablepanel"><div class="tablehead"><h2>지점 영업 현황</h2></div><div class="tablewrap"><table><thead><tr><th>기준일</th><th class="num">누적 근무일수</th><th class="num">총 영업일수</th><th class="num">진도율</th><th class="num">명일 사전발주 (본)</th></tr></thead><tbody id="revWorkRows"></tbody></table></div></section>
+    <section class="panel tablepanel"><div class="tablehead"><h2>지점 영업 현황</h2></div><div class="tablewrap"><table><thead><tr><th>기준일</th><th class="num">누적 근무일수</th><th class="num">총 영업일수</th><th class="num">진도율</th><th class="num">명일 사전발주 (본)</th><th class="admin-column">설정 삭제</th></tr></thead><tbody id="revWorkRows"></tbody></table></div></section>
     <section class="panel tablepanel"><div class="tablehead"><h2>지점 품목별 판매 현황</h2></div><div class="tablewrap"><table><thead><tr><th>구분</th><th>품목</th><th class="num">순매출 월 목표</th><th class="num">일일 순매출</th><th class="num">누적 순매출</th><th class="num">달성률</th><th class="num">판매 월 목표</th><th class="num">일일 판매</th><th class="num">누적 판매</th><th class="num">달성률</th><th class="admin-column">목표</th></tr></thead><tbody id="revProductRows"></tbody></table></div></section>
     <section class="panel tablepanel"><div class="tablehead"><div><h2>지점 순매출 및 판매 현황</h2><div class="panel-sub">지점 월 목표는 품목별 목표의 합계입니다. 일일 목표는 월 목표 ÷ 총 영업일수입니다.</div></div></div><div class="tablewrap"><table><thead><tr><th>구분</th><th class="num">월 목표</th><th class="num">월 누계</th><th class="num">월 달성률</th><th class="num">일일 목표</th><th class="num">일일 실적</th><th class="num">일일 달성률</th><th>일일 달성 여부</th></tr></thead><tbody id="revBranchRows"></tbody></table></div></section>
     <section class="panel tablepanel"><div class="tablehead"><h2>담당자별 순매출 및 판매 현황</h2></div><div class="tablewrap"><table><thead><tr><th>담당자</th><th>구분</th><th class="num">월 목표</th><th class="num">월 누계</th><th class="num">월 달성률</th><th class="num">일일 목표</th><th class="num">일일 실적</th><th class="num">일일 달성률</th><th>일일 달성 여부</th><th class="admin-column">목표</th></tr></thead><tbody id="revManagerRows"></tbody></table></div></section>
@@ -113,7 +113,8 @@
     const onDay = list => list.filter(r => r.date === day);
     const action = (kind, record) => `<td class="admin-column" ${isAdmin() ? '' : 'hidden'}>${record ? `<button class="btn" type="button" data-rev-edit="${kind}" data-id="${esc(record.id)}">수정</button> <button class="btn delete" type="button" data-rev-delete="${kind}" data-id="${esc(record.id)}">삭제</button>` : '-'}</td>`;
     $('#revAdmin').hidden = !isAdmin();
-    $('#revWorkRows').innerHTML = `<tr><td>${esc(day)}</td><td class="num">${dayInfo ? fmt(dayInfo.elapsed) : '-'}</td><td class="num">${workdays || '-'}</td><td class="num">${dayInfo ? pct(dayInfo.elapsed,workdays) : '-'}</td><td class="num">${dayInfo ? fmt(dayInfo.orders) : '-'}</td></tr>`;
+    $('#revWorkRows').closest('table').querySelector('th.admin-column').hidden = !isAdmin();
+    $('#revWorkRows').innerHTML = `<tr><td>${esc(day)}</td><td class="num">${dayInfo ? fmt(dayInfo.elapsed) : '-'}</td><td class="num">${workdays || '-'}</td><td class="num">${dayInfo ? pct(dayInfo.elapsed,workdays) : '-'}</td><td class="num">${dayInfo ? fmt(dayInfo.orders) : '-'}</td><td class="admin-column" ${isAdmin() ? '' : 'hidden'}>${config ? `<span data-bulk-setting="month" data-id="${esc(config.id)}"></span>` : ''}${dayInfo ? `<span data-bulk-setting="day" data-id="${esc(dayInfo.id)}"></span>` : ''}</td></tr>`;
     const products = new Map();
     for (const item of [...goals,...daily]) {
       const k = JSON.stringify([item.group,item.product]);
@@ -223,4 +224,10 @@
   $('#loginForm').addEventListener('submit', render);
   $('#productForm').addEventListener('submit', render);
   $('#productRows').addEventListener('click', render);
+  window.addEventListener('portal-bulk-deleted',event=>{
+    if (event.detail.key!==key) return;
+    if (event.detail.ids.includes($('#revDailyId').value)) dailyReset();
+    if (event.detail.settings) settings();
+    render();
+  });
 })();

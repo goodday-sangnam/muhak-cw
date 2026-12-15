@@ -114,7 +114,7 @@
     }
   }
   function reportMarkup(kind, data) {
-    return `<details class="panel" open><summary><strong>${escape(data.date)} 엑셀 보고서</strong></summary>${tables(kind,data).map(table=>`<h3>${escape(table.label)}</h3><div class="tablewrap"><table><thead><tr>${table.columns.map(c=>`<th>${escape(c.label)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr>${table.columns.map(col=>`<td class="${col.numeric?'num':''}">${escape(col.numeric?number(row[col.field]):row[col.field])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('')}</details>`;
+    return `<details class="panel" data-bulk-report="${escape(data.id)}" open><summary><strong>${escape(data.date)} 엑셀 보고서</strong></summary>${tables(kind,data).map(table=>`<h3>${escape(table.label)}</h3><div class="tablewrap"><table><thead><tr>${table.columns.map(c=>`<th>${escape(c.label)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr>${table.columns.map(col=>`<td class="${col.numeric?'num':''}">${escape(col.numeric?number(row[col.field]):row[col.field])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('')}</details>`;
   }
   function renderArchive(kind) {
     const spec = specs[kind], month = $(`#${kind}WorkbookMonth`).value;
@@ -187,4 +187,7 @@
   renderArchive('revenue'); renderArchive('dealer');
   window.addEventListener('revenue-data-changed',()=>renderArchive('revenue'));
   window.addEventListener('dealer-data-changed',()=>renderArchive('dealer'));
+  window.addEventListener('portal-bulk-deleted',event=>{
+    for (const [kind,spec] of Object.entries(specs)) if (event.detail.key===spec.key) renderArchive(kind);
+  });
 })();
