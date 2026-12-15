@@ -14,8 +14,8 @@
     {id:'pdTableRows',key:annual,selector:'[data-pd-action="deleteGoal"]',attribute:'id',label:'월 목표'},
     {id:'pdDailyRows',key:annual,selector:'[data-pd-action="deleteDaily"]',attribute:'id'},
     {id:'secondaryRows',key:annual,selector:'[data-secondary-delete]',attribute:'secondaryDelete'},
-    {id:'revWorkRows',key:revenue,selector:'[data-bulk-setting="month"]',attribute:'id',label:'월 영업일수',settings:true},
-    {id:'revWorkRows',key:revenue,selector:'[data-bulk-setting="day"]',attribute:'id',label:'기준일 영업 현황',settings:true},
+    {id:'revWorkRows',key:revenue,selector:'[data-bulk-setting="month"]',attribute:'id',label:'월 영업일수',checkLabel:'월 영업일수',settings:true},
+    {id:'revWorkRows',key:revenue,selector:'[data-bulk-setting="day"]',attribute:'id',label:'기준일 영업 현황',checkLabel:'기준일 영업 현황',settings:true},
     {id:'revProductRows',key:revenue,selector:'[data-rev-delete="productGoal"]',attribute:'id'},
     {id:'revManagerRows',key:revenue,selector:'[data-rev-delete="managerGoal"]',attribute:'id'},
     {id:'revDailyRows',key:revenue,selector:'[data-rev-delete="daily"]',attribute:'id'},
@@ -27,17 +27,16 @@
     const container = document.getElementById(config.id);
     if (!container) continue;
     const toolbar = document.createElement('div');
-    toolbar.className = 'actions';
-    toolbar.style.flexWrap = 'wrap';
-    toolbar.style.justifyContent = 'flex-start';
+    toolbar.className = config.reports ? 'bulk-toolbar bulk-toolbar--report' : 'bulk-toolbar';
     const labelText = config.label || '항목';
     const group = config.id + (config.label || '');
-    toolbar.innerHTML = `<label><input type="checkbox" data-bulk-all> 표시된 ${labelText} 전체 선택</label><button class="btn delete" type="button" data-bulk-selected>${config.label ? labelText+' ' : ''}선택 삭제</button><button class="btn delete" type="button" data-bulk-delete-all>${config.label ? labelText+' ' : ''}모두 삭제</button><span class="status" role="status"></span>`;
+    toolbar.innerHTML = `${config.label ? `<span class="bulk-toolbar-title">${labelText}</span>` : ''}<label><input type="checkbox" data-bulk-all> 전체 선택</label><button class="btn delete" type="button" data-bulk-selected>선택 삭제</button><button class="btn delete" type="button" data-bulk-delete-all>모두 삭제</button><span class="status" role="status"></span>`;
     const anchor = config.reports ? container : container.closest('.tablewrap');
     anchor.before(toolbar);
     const selectAll = toolbar.querySelector('[data-bulk-all]');
     const status = toolbar.querySelector('[role="status"]');
-    const checks = () => [...container.querySelectorAll('input[data-bulk-check]')].filter(input=>input.dataset.bulkGroup===group);
+    const allChecks = () => [...container.querySelectorAll('input[data-bulk-check]')].filter(input=>input.dataset.bulkGroup===group);
+    const checks = () => allChecks().filter(input=>!input.closest(config.reports ? 'details' : 'tr')?.hidden);
     function decorate() {
       toolbar.hidden = !isAdmin();
       if (!isAdmin()) return;
@@ -48,15 +47,16 @@
         const cell = config.reports ? entry.querySelector('summary') : entry.querySelector('td.admin-column');
         if (!id || !cell || [...cell.querySelectorAll('[data-bulk-check]')].some(input=>input.dataset.bulkGroup===group)) continue;
         const label = document.createElement('label');
-        label.style.marginRight = '0.5em';
+        label.className = 'bulk-row-check';
         const input = document.createElement('input');
         input.type = 'checkbox';
         input.dataset.bulkCheck = id;
         input.dataset.bulkGroup = group;
         input.setAttribute('aria-label',`삭제할 ${labelText} 선택`);
         label.append(input);
-        if (config.label) label.append(` ${config.label} 선택`);
+        if (config.checkLabel) label.append(` ${config.checkLabel}`);
         if (config.reports) label.addEventListener('click',event=>event.stopPropagation());
+        else cell.classList.add('bulk-action-cell');
         if (action) action.before(label); else cell.prepend(label);
       }
       selectAll.checked = false;
@@ -72,6 +72,13 @@
       const all=checks(), selected=all.filter(input=>input.checked).length;
       selectAll.checked=all.length>0&&selected===all.length;
       selectAll.indeterminate=selected>0&&selected<all.length;
+    });
+    container.addEventListener('portal-filter-changed',()=>{
+      const visible=new Set(checks());
+      allChecks().forEach(input=>{if(!visible.has(input))input.checked=false});
+      const selected=[...visible].filter(input=>input.checked).length;
+      selectAll.checked=visible.size>0&&selected===visible.size;
+      selectAll.indeterminate=selected>0&&selected<visible.size;
     });
     toolbar.addEventListener('click',async event=>{
       const button=event.target.closest('button');

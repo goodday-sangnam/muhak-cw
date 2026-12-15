@@ -102,7 +102,7 @@
     for (const group of sections.values()) {
       for (const account of group) {
         const target = goals.find(goal=>goal.accountId===account.id);
-        markup += `<tr><td>${esc(account.region)}</td><td>${esc(account.manager)}</td><td>${esc(account.name)}</td>${cells(summary([account]))}<td class="admin-column" ${isAdmin()?'':'hidden'}>${action('editAccount',account.id,'수정')} ${action('deleteAccount',account.id,'삭제')} ${target?action('editGoal',target.id,'목표 수정')+' '+action('deleteGoal',target.id,'목표 삭제'):''}</td></tr>`;
+        markup += `<tr><td>${esc(account.region)}</td><td>${esc(account.manager)}</td><td>${esc(account.name)}</td>${cells(summary([account]))}<td class="admin-column" ${isAdmin()?'':'hidden'}><div class="bulk-action-group">${action('editAccount',account.id,'수정')} ${action('deleteAccount',account.id,'삭제')}</div>${target?`<div class="bulk-action-group">${action('editGoal',target.id,'목표 수정')} ${action('deleteGoal',target.id,'목표 삭제')}</div>`:''}</td></tr>`;
       }
       markup += `<tr><td>${esc(group[0].region)}</td><td>${esc(group[0].manager)}</td><td><strong>소계</strong></td>${cells(summary(group))}<td class="admin-column" ${isAdmin()?'':'hidden'}>-</td></tr>`;
     }
