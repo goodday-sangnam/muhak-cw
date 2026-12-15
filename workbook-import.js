@@ -3,7 +3,6 @@
   const $ = selector => document.querySelector(selector);
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const number = value => value == null ? '-' : Number(value).toLocaleString('ko-KR', {maximumFractionDigits:2});
-  const rate = (actual, target) => actual == null || !(target > 0) ? '-' : (actual / target * 100).toFixed(1) + '%';
   const specs = {
     revenue: {key:'moa-product-sales-v1', type:'revenueWorkbook', sheet:'카톡보고', date:'#revDate', page:'#revAdmin', event:'revenue-data-changed'},
     dealer: {key:'moa-annual-sales-v1', type:'primaryDealerWorkbook', sheet:'창원', date:'#pdDate', page:'#pdAdmin', event:'dealer-data-changed'}
@@ -114,53 +113,36 @@
       table.rows[Number(input.dataset.row)][col.field] = col.numeric ? (raw === '' ? null : Number(raw)) : raw;
     }
   }
-  function snapshot(kind) {
-    const spec = specs[kind], date = $(spec.date).value;
+  function reportMarkup(kind, data) {
+    return `<details class="panel" open><summary><strong>${escape(data.date)} 엑셀 보고서</strong></summary>${tables(kind,data).map(table=>`<h3>${escape(table.label)}</h3><div class="tablewrap"><table><thead><tr>${table.columns.map(c=>`<th>${escape(c.label)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr>${table.columns.map(col=>`<td class="${col.numeric?'num':''}">${escape(col.numeric?number(row[col.field]):row[col.field])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('')}</details>`;
+  }
+  function renderArchive(kind) {
+    const spec = specs[kind], month = $(`#${kind}WorkbookMonth`).value;
     const rows = JSON.parse(localStorage.getItem(spec.key) || '[]');
-    return rows.find(row=>row.recordType===spec.type && row.date===date);
-  }
-  function salesMetric(label, row, prefix, person = false) {
-    const goal = row[prefix+'Goal'], total = row[prefix+'Total'], daily = row[prefix+'Daily'];
-    const workdays = snapshot('revenue').work[0].workdays;
-    const dayGoal = goal != null && workdays > 0 ? goal/workdays : null;
-    return `<tr>${person?`<td>${escape(row.name)}</td>`:''}<td>${escape(label)}</td><td class="num">${number(goal)}</td><td class="num">${number(total)}</td><td class="num">${rate(total,goal)}</td><td class="num">${number(dayGoal)}</td><td class="num">${number(daily)}</td><td class="num">${rate(daily,dayGoal)}</td><td>${dayGoal == null || daily == null?'-':daily >= dayGoal?'달성':'미달성'}</td>${person?'<td class="admin-column" hidden>-</td>':''}</tr>`;
-  }
-  function renderRevenue() {
-    const data = snapshot('revenue');
-    $('#revenueWorkbookNotice').textContent = data ? `${data.date} 엑셀 보고서 기준입니다. 직접 입력한 자료와 합산하지 않습니다.` : '';
-    if (!data) return;
-    const w=data.work[0];
-    $('#revWorkRows').innerHTML = `<tr><td>${escape(data.date)}</td><td class="num">${number(w.elapsed)}</td><td class="num">${number(w.workdays)}</td><td class="num">${rate(w.elapsed,w.workdays)}</td><td class="num">${number(w.orders)}</td></tr>`;
-    $('#revProductRows').innerHTML = data.products.map(r=>`<tr><td>${escape(r.group)}</td><td>${escape(r.product)}</td><td class="num">${number(r.netGoal)}</td><td class="num">${number(r.netDaily)}</td><td class="num">${number(r.netTotal)}</td><td class="num">${rate(r.netTotal,r.netGoal)}</td><td class="num">${number(r.qtyGoal)}</td><td class="num">${number(r.qtyDaily)}</td><td class="num">${number(r.qtyTotal)}</td><td class="num">${rate(r.qtyTotal,r.qtyGoal)}</td><td class="admin-column" hidden>-</td></tr>`).join('');
-    $('#revBranchRows').innerHTML = salesMetric('순매출 (천원)',data.branch[0],'net') + salesMetric('판매량 (본)',data.branch[0],'qty');
-    $('#revManagerRows').innerHTML = data.managers.map(r=>salesMetric('순매출 (천원)',r,'net',true)+salesMetric('판매량 (본)',r,'qty',true)).join('');
-  }
-  function renderDealer() {
-    const data = snapshot('dealer');
-    $('#pdWeek').closest('label').hidden = Boolean(data);
-    $('#dealerWorkbookNotice').textContent = data ? `${data.date} 엑셀 보고서 기준입니다. 월·주·일별 값은 원본 합계이며 직접 입력한 자료와 합산하지 않습니다.` : '';
-    if (!data) return;
-    const w=data.work[0];
-    $('#pdWorkRows').innerHTML = `<tr><td>${escape(data.date)}</td><td class="num">${number(w.elapsed)}</td><td class="num">${number(w.workdays)}</td><td class="num">${rate(w.elapsed,w.workdays)}</td></tr>`;
-    $('#pdTableHead').innerHTML = `<tr><th>지역</th><th>담당자</th><th>거래처</th>${data.columns.map(c=>`<th class="num">${escape(c.label)}</th>`).join('')}<th class="num">진도율</th></tr>`;
-    const goal = data.columns.find(c=>c.label==='거래처별 목표'), current = data.columns.find(c=>c.label===Number(data.date.slice(5,7))+'월');
-    $('#pdTableRows').innerHTML = data.entries.map(r=>`<tr><td>${escape(r.region)}</td><td>${escape(r.manager)}</td><td>${escape(r.name)}</td>${data.columns.map(c=>`<td class="num">${number(r[c.field])}</td>`).join('')}<td class="num">${rate(r[current.field],r[goal.field])}</td></tr>`).join('');
-    $('#pdDailyRows').innerHTML = '<tr><td colspan="6" class="empty">엑셀에 포함된 일별 값은 위 표에서 확인할 수 있습니다. 기존 직접 입력 자료는 보관됩니다.</td></tr>';
+    const reports = rows.filter(row=>row.recordType===spec.type && row.date?.startsWith(month+'-')).sort((a,b)=>b.date.localeCompare(a.date));
+    const area = $(`#${kind}WorkbookReports`);
+    area.innerHTML = reports.length ? reports.map(row=>reportMarkup(kind,row)).join('') : '<p class="empty">선택한 월에 저장된 엑셀 보고서가 없습니다.</p>';
   }
   function setup(kind) {
     const spec = specs[kind], host = $(spec.page);
-    host.insertAdjacentHTML('afterbegin',`<section class="panel"><h2>엑셀로 자동 입력</h2><p class="panel-sub">조회 기준일이 엑셀의 실제 보고 기준일과 같은지 확인하세요. 미리보기에서 수정한 후 저장합니다. 같은 기준일의 이전 엑셀 자료만 교체하며 직접 입력한 자료는 보관합니다. 합계와 상세 값은 각각 원본대로 저장되므로 수정 시 관련 합계도 확인해 주세요.</p><label>엑셀 파일 (.xlsx)<input type="file" id="${kind}WorkbookFile" accept=".xlsx"></label><div class="actions"><button type="button" class="btn" id="${kind}WorkbookRead">미리보기</button><button type="button" class="btn primary" id="${kind}WorkbookSave" hidden>확인 후 저장</button></div><div class="status" id="${kind}WorkbookStatus" role="status"></div><div id="${kind}WorkbookPreview"></div></section>`);
+    const page = host.parentElement;
+    page.insertBefore(Object.assign(document.createElement('section'),{className:'panel',innerHTML:`<div class="tablehead"><div><h2>월별 엑셀 보고서</h2><div class="panel-sub">같은 달에 저장한 보고서를 날짜별로 모두 표시합니다. 누계 보고서는 합산하지 않습니다.</div></div><label>조회 월<input type="month" id="${kind}WorkbookMonth"></label></div><div id="${kind}WorkbookReports"></div>`}),host);
+    host.insertAdjacentHTML('afterbegin',`<section class="panel"><h2>엑셀로 자동 입력</h2><p class="panel-sub">엑셀의 실제 보고 기준일에 맞게 날짜를 지정하세요. 미리보기에서 수정한 후 저장합니다. 같은 기준일의 이전 엑셀 자료만 교체하며 직접 입력한 자료는 보관합니다. 합계와 상세 값은 각각 원본대로 저장되므로 수정 시 관련 합계도 확인해 주세요.</p><label>엑셀 보고 기준일<input type="date" id="${kind}WorkbookDate" required></label><label>엑셀 파일 (.xlsx)<input type="file" id="${kind}WorkbookFile" accept=".xlsx"></label><div class="actions"><button type="button" class="btn" id="${kind}WorkbookRead">미리보기</button><button type="button" class="btn primary" id="${kind}WorkbookSave" hidden>확인 후 저장</button></div><div class="status" id="${kind}WorkbookStatus" role="status"></div><div id="${kind}WorkbookPreview"></div></section>`);
     const file = $(`#${kind}WorkbookFile`), status = $(`#${kind}WorkbookStatus`), save = $(`#${kind}WorkbookSave`), previewArea = $(`#${kind}WorkbookPreview`);
+    const dateInput = $(`#${kind}WorkbookDate`), monthInput = $(`#${kind}WorkbookMonth`);
+    dateInput.value = $(spec.date).value;
+    monthInput.value = $(spec.date).value.slice(0,7);
     let draft = null;
     function clear() { draft=null; save.hidden=true; previewArea.innerHTML=''; status.textContent=''; }
     file.addEventListener('change',clear);
-    $(spec.date).addEventListener('change',()=>{clear(); (kind==='revenue'?renderRevenue:renderDealer)();});
+    dateInput.addEventListener('change',()=>{clear(); if(dateInput.value)monthInput.value=dateInput.value.slice(0,7);});
+    monthInput.addEventListener('change',()=>renderArchive(kind));
     $(`#${kind}WorkbookRead`).addEventListener('click',async()=>{
       clear();
       try {
         if (!file.files.length || !/\.xlsx$/i.test(file.files[0].name)) throw new Error('.xlsx 엑셀 파일을 선택해 주세요.');
         if (file.files[0].size > 25*1024*1024) throw new Error('파일 크기는 25MB 이하여야 합니다.');
-        const date = $(spec.date).value;
+        const date = dateInput.value;
         if (!date) throw new Error('먼저 조회 기준일을 선택해 주세요.');
         if (!window.XLSX) throw new Error('엑셀 처리 프로그램을 불러오지 못했습니다. 새로고침해 주세요.');
         status.textContent='엑셀을 읽고 있습니다…';
@@ -182,22 +164,23 @@
         save.disabled=true; status.textContent='클라우드에 저장 중…';
         await window.parent.portalSaveImport(spec.key,draft);
         status.textContent=`${draft.date} 엑셀 자료를 저장했습니다.`;
+        monthInput.value=draft.date.slice(0,7);
         previewArea.innerHTML=''; save.hidden=true; draft=null;
         window.dispatchEvent(new Event(spec.event));
-        (kind==='revenue'?renderRevenue:renderDealer)();
+        renderArchive(kind);
       } catch(error) { status.textContent='저장 실패: '+error.message; }
       finally { save.disabled=false; }
     });
   }
   $('#revDailyForm').closest('.panel').hidden = true;
   $('#revDailyRows').closest('.panel').hidden = true;
-  $('#page-revenue .head .sub').textContent = '엑셀 자료를 기준일별로 확인합니다. 직접 입력한 기존 자료는 보관됩니다.';
-  $('#revDate').closest('.panel').insertAdjacentHTML('beforeend','<p class="panel-sub" id="revenueWorkbookNotice" role="status"></p>');
-  $('#pdDate').closest('.panel').insertAdjacentHTML('beforeend','<p class="panel-sub" id="dealerWorkbookNotice" role="status"></p>');
-  window.renderRevenueWorkbook = renderRevenue;
-  window.renderDealerWorkbook = renderDealer;
+  $('#page-revenue .head .sub').textContent = '월별 엑셀 보고서를 날짜별로 조회할 수 있습니다. 직접 입력한 기존 자료는 보관됩니다.';
+  $('#revDate').closest('label').firstChild.textContent = '직접 입력 자료 기준일';
+  $('#revDate').closest('.panel').querySelector('.panel-sub').textContent = '직접 입력 자료를 조회할 기준일입니다. 엑셀 보고서는 아래 월별 목록에서 확인하세요.';
+  $('#pdDate').closest('label').firstChild.textContent = '직접 입력 자료 기준일';
+  $('#pdDate').closest('.panel').querySelector('.panel-sub').textContent = '직접 입력 자료를 조회할 기준일입니다. 엑셀 보고서는 아래 월별 목록에서 확인하세요.';
   setup('revenue'); setup('dealer');
-  window.addEventListener('revenue-data-changed',()=>{renderRevenue();renderDealer();});
-  window.addEventListener('dealer-data-changed',renderDealer);
-  renderRevenue(); renderDealer();
+  renderArchive('revenue'); renderArchive('dealer');
+  window.addEventListener('revenue-data-changed',()=>renderArchive('revenue'));
+  window.addEventListener('dealer-data-changed',()=>renderArchive('dealer'));
 })();

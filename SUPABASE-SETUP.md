@@ -20,7 +20,7 @@ Only records created or changed after using `shared-portal.html` are automatical
 
 ## Excel reports
 
-Administrators can select the report date and preview, edit, and save `.xlsx` files in 매출 관리 and 1차 거래처 관리. The supported formats are the supplied 창원지점 report workbooks: the `카톡보고` sheet for sales and the `창원` sheet for dealers. Files are processed in the browser; only the confirmed report is stored in the existing Supabase tables. Re-uploading replaces the report for the same date, without deleting manually entered records. Reports show their own totals rather than adding them to manual data. Enter the actual report date carefully: the sales sheet does not contain a complete date. Excel formulas must have saved, error-free results. Subtotals and details are independent source values, so check both when editing the preview.
+Administrators can select the report date and preview, edit, and save `.xlsx` files in 매출 관리 and 1차 거래처 관리. The monthly report view lists every saved report for the selected month, grouped by report date; cumulative snapshots are not added together. The supported formats are the supplied 창원지점 report workbooks: the `카톡보고` sheet for sales and the `창원` sheet for dealers. Files are processed in the browser; only the confirmed report is stored in the existing Supabase tables. Re-uploading replaces the report for the same date, without deleting manually entered records. Enter the actual report date carefully: the sales sheet does not contain a complete date. Excel formulas must have saved, error-free results. Subtotals and details are independent source values, so check both when editing the preview.
 
 ## Database
 
