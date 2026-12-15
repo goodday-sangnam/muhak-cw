@@ -113,8 +113,8 @@
       table.rows[Number(input.dataset.row)][col.field] = col.numeric ? (raw === '' ? null : Number(raw)) : raw;
     }
   }
-  function reportMarkup(kind, data) {
-    return `<details class="panel" data-bulk-report="${escape(data.id)}" open><summary><strong>${escape(data.date)} 엑셀 보고서</strong></summary>${tables(kind,data).map(table=>`<h3>${escape(table.label)}</h3><div class="tablewrap"><table><thead><tr>${table.columns.map(c=>`<th>${escape(c.label)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr>${table.columns.map(col=>`<td class="${col.numeric?'num':''}">${escape(col.numeric?number(row[col.field]):row[col.field])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('')}</details>`;
+  function reportMarkup(kind, data, archive = true) {
+    return `<details class="panel" ${archive?`data-bulk-report="${escape(data.id)}"`:''} open><summary><strong>${escape(data.date)} 엑셀 보고서</strong></summary>${tables(kind,data).map(table=>`<h3>${escape(table.label)}</h3><div class="tablewrap"><table><thead><tr>${table.columns.map(c=>`<th>${escape(c.label)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr>${table.columns.map(col=>`<td class="${col.numeric?'num':''}">${escape(col.numeric?number(row[col.field]):row[col.field])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('')}</details>`;
   }
   function renderArchive(kind) {
     const spec = specs[kind], month = $(`#${kind}WorkbookMonth`).value;
@@ -123,10 +123,17 @@
     const area = $(`#${kind}WorkbookReports`);
     area.innerHTML = reports.length ? reports.map(row=>reportMarkup(kind,row)).join('') : '<p class="empty">선택한 월에 저장된 엑셀 보고서가 없습니다.</p>';
   }
+  function renderDay(kind) {
+    const spec = specs[kind], date = $(spec.date).value;
+    const rows = JSON.parse(localStorage.getItem(spec.key) || '[]');
+    const report = rows.find(row=>row.recordType===spec.type && row.date===date);
+    $(`#${kind}WorkbookDayReport`).innerHTML = report ? reportMarkup(kind,report,false) : '<p class="empty">선택한 날짜에 저장된 엑셀 보고서가 없습니다.</p>';
+  }
   function setup(kind) {
     const spec = specs[kind], host = $(spec.page);
     const overview = $('#page-overview');
     overview.insertAdjacentHTML('beforeend',`<section class="panel"><div class="tablehead"><div><h2>${kind==='revenue'?'매출 관리':'1차 거래처 관리'} 월별 엑셀 보고서</h2><div class="panel-sub">같은 달에 저장한 보고서를 날짜별로 모두 표시합니다. 누계 보고서는 합산하지 않습니다.</div></div><label>조회 월<input type="month" id="${kind}WorkbookMonth"></label></div><div id="${kind}WorkbookReports"></div></section>`);
+    $(spec.date).closest('.panel').insertAdjacentHTML('afterend',`<section class="panel"><h2>선택한 날짜의 엑셀 실적</h2><p class="panel-sub">위 조회 기준일에 저장한 엑셀 보고서입니다. 삭제는 종합 현황에서 할 수 있습니다.</p><div id="${kind}WorkbookDayReport"></div></section>`);
     host.insertAdjacentHTML('afterbegin',`<section class="panel"><h2>엑셀로 자동 입력</h2><p class="panel-sub">엑셀의 실제 보고 기준일에 맞게 날짜를 지정하세요. 미리보기에서 수정한 후 저장합니다. 같은 기준일의 이전 엑셀 자료만 교체하며 직접 입력한 자료는 보관합니다. 합계와 상세 값은 각각 원본대로 저장되므로 수정 시 관련 합계도 확인해 주세요.</p><label>엑셀 보고 기준일<input type="date" id="${kind}WorkbookDate" required></label><label>엑셀 파일 (.xlsx)<input type="file" id="${kind}WorkbookFile" accept=".xlsx"></label><div class="actions"><button type="button" class="btn" id="${kind}WorkbookRead">미리보기</button><button type="button" class="btn primary" id="${kind}WorkbookSave" hidden>확인 후 저장</button></div><div class="status" id="${kind}WorkbookStatus" role="status"></div><div id="${kind}WorkbookPreview"></div></section>`);
     const file = $(`#${kind}WorkbookFile`), status = $(`#${kind}WorkbookStatus`), save = $(`#${kind}WorkbookSave`), previewArea = $(`#${kind}WorkbookPreview`);
     const dateInput = $(`#${kind}WorkbookDate`), monthInput = $(`#${kind}WorkbookMonth`);
@@ -136,6 +143,7 @@
     function clear() { draft=null; save.hidden=true; previewArea.innerHTML=''; status.textContent=''; }
     file.addEventListener('change',clear);
     dateInput.addEventListener('change',clear);
+    $(spec.date).addEventListener('change',()=>renderDay(kind));
     monthInput.addEventListener('change',()=>renderArchive(kind));
     $(`#${kind}WorkbookRead`).addEventListener('click',async()=>{
       clear();
@@ -165,6 +173,8 @@
         await window.parent.portalSaveImport(spec.key,draft);
         status.textContent=`${draft.date} 엑셀 자료를 저장했습니다.`;
         monthInput.value=draft.date.slice(0,7);
+        $(spec.date).value=draft.date;
+        $(spec.date).dispatchEvent(new Event('change',{bubbles:true}));
         previewArea.innerHTML=''; save.hidden=true; draft=null;
         window.dispatchEvent(new Event(spec.event));
         renderArchive(kind);
@@ -178,16 +188,16 @@
   for (const child of overview.children) if (!child.classList.contains('head')) child.hidden = true;
   overview.querySelector('.head .sub').textContent = '월별 매출 및 1차 거래처 엑셀 보고서';
   $('#overviewMonth').hidden = true;
-  $('#page-revenue .head .sub').textContent = '엑셀 등록 후 종합 현황에서 월별 보고서를 확인할 수 있습니다. 직접 입력한 기존 자료는 보관됩니다.';
-  $('#revDate').closest('label').firstChild.textContent = '직접 입력 자료 기준일';
-  $('#revDate').closest('.panel').querySelector('.panel-sub').textContent = '직접 입력 자료를 조회할 기준일입니다. 엑셀 보고서는 종합 현황에서 확인하세요.';
-  $('#pdDate').closest('label').firstChild.textContent = '직접 입력 자료 기준일';
-  $('#pdDate').closest('.panel').querySelector('.panel-sub').textContent = '직접 입력 자료를 조회할 기준일입니다. 엑셀 보고서는 종합 현황에서 확인하세요.';
+  $('#page-revenue .head .sub').textContent = '조회 기준일의 엑셀 보고서를 확인할 수 있습니다. 월별 보고서는 종합 현황에서 확인하세요.';
+  $('#revDate').closest('label').firstChild.textContent = '조회 기준일';
+  $('#revDate').closest('.panel').querySelector('.panel-sub').textContent = '선택한 날짜의 엑셀 보고서와 직접 입력 자료를 각각 표시합니다.';
+  $('#pdDate').closest('label').firstChild.textContent = '조회 기준일';
+  $('#pdDate').closest('.panel').querySelector('.panel-sub').textContent = '선택한 날짜의 엑셀 보고서와 직접 입력 자료를 각각 표시합니다.';
   setup('revenue'); setup('dealer');
-  renderArchive('revenue'); renderArchive('dealer');
-  window.addEventListener('revenue-data-changed',()=>renderArchive('revenue'));
-  window.addEventListener('dealer-data-changed',()=>renderArchive('dealer'));
+  for (const kind of Object.keys(specs)) { renderArchive(kind); renderDay(kind); }
+  window.addEventListener('revenue-data-changed',()=>{renderArchive('revenue');renderDay('revenue')});
+  window.addEventListener('dealer-data-changed',()=>{renderArchive('dealer');renderDay('dealer')});
   window.addEventListener('portal-bulk-deleted',event=>{
-    for (const [kind,spec] of Object.entries(specs)) if (event.detail.key===spec.key) renderArchive(kind);
+    for (const [kind,spec] of Object.entries(specs)) if (event.detail.key===spec.key) { renderArchive(kind); renderDay(kind); }
   });
 })();
