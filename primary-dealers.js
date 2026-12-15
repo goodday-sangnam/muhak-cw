@@ -114,6 +114,7 @@
       const account = accountMap.get(row.accountId);
       return `<tr><td>${esc(row.date)}</td><td>${esc(account?.region||'-')}</td><td>${esc(account?.manager||'-')}</td><td>${esc(account?.name||'삭제된 거래처')}</td><td class="num">${fmt(row.quantity)}</td><td class="admin-column" ${isAdmin()?'':'hidden'}>${action('editDaily',row.id,'수정')} ${action('deleteDaily',row.id,'삭제')}</td></tr>`;
     }).join('') : '<tr><td class="empty" colspan="6">선택한 월의 일일 실적이 없습니다.</td></tr>';
+    window.renderDealerWorkbook?.();
   }
   $('#pdDate').value = today(); weeks(true); dailyReset(); render();
   $('#pdDate').addEventListener('change',()=>{

@@ -18,6 +18,10 @@ The portal reads annual sales, product sales, and organization records from Supa
 
 Only records created or changed after using `shared-portal.html` are automatically synchronized. The first admin login on a browser with existing local-only records can seed an empty Supabase table from that browser. If the cloud table already contains records, it is treated as authoritative and copied into the browser; it will not merge a second browser's local data. Before relying on the portal, verify any older records from other browsers separately and do not clear local browser data until migration is verified.
 
+## Excel reports
+
+Administrators can select the report date and preview, edit, and save `.xlsx` files in 매출 관리 and 1차 거래처 관리. The supported formats are the supplied 창원지점 report workbooks: the `카톡보고` sheet for sales and the `창원` sheet for dealers. Files are processed in the browser; only the confirmed report is stored in the existing Supabase tables. Re-uploading replaces the report for the same date, without deleting manually entered records. Reports show their own totals rather than adding them to manual data. Enter the actual report date carefully: the sales sheet does not contain a complete date. Excel formulas must have saved, error-free results. Subtotals and details are independent source values, so check both when editing the preview.
+
 ## Database
 
 Run `supabase-setup.sql` in the SQL Editor for the project URL above. It creates the portal tables and configures RLS. **Existing deployments must run it again** to enable viewer creation and editing of secondary dealers and organizations; until then Supabase rejects those writes. Running it again is safe.

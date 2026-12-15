@@ -142,6 +142,7 @@
         metricRow('판매량 (본)',goal?.qty ?? null,sum(entries,'qty'),sum(onDay(entries),'qty'),workdays,managerAction,name);
     }).join('') : '<tr><td class="empty" colspan="10">선택한 월에 입력한 담당자 목표나 실적이 없습니다.</td></tr>';
     $('#revDailyRows').innerHTML = daily.length ? [...daily].sort((a,b) => b.date.localeCompare(a.date)).map(r => `<tr><td>${esc(r.date)}</td><td>${esc(r.manager)}</td><td>${esc(r.group)}</td><td>${esc(r.product)}</td><td class="num">${fmt(r.net)}</td><td class="num">${fmt(r.qty)}</td>${action('daily',r)}</tr>`).join('') : '<tr><td class="empty" colspan="7">기준일까지 입력한 실적이 없습니다.</td></tr>';
+    window.renderRevenueWorkbook?.();
   }
   $('#revDate').value = today();
   let selectedMonth = month();
