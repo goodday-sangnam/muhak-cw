@@ -15,9 +15,9 @@
     {sheet:'톡소다캔',start:4,variants:[['자몽','H','톡소다','톡소다 캔',null],['애플','I','톡소다','톡소다 캔',null],['히비스커스','J','톡소다','톡소다 캔',null],['자두','K','톡소다','톡소다 캔',null],['레몬','L','톡소다','톡소다 캔',null]]},
     {sheet:'매실마을',start:7,variants:[['매실마을','H','매실마을','',20]]},
     {sheet:'가을국화',start:7,variants:[['가을국화','H','가을국화','',12]]},
-    {sheet:'자두',start:7,variants:[['자두','H','','',12]]},
-    {sheet:'모히또',start:7,variants:[['모히또','H','','',12]]},
-    {sheet:'딸기톡',start:7,variants:[['딸기톡','H','','',12]]}
+    {sheet:'자두',start:7,variants:[['자두','H','톡소다','톡소다 병',12]]},
+    {sheet:'모히또',start:7,variants:[['모히또','H','톡소다','톡소다 병',12]]},
+    {sheet:'딸기톡',start:7,variants:[['딸기톡','H','톡소다','톡소다 병',12]]}
   ];
   const column = (sheet, col, row) => sheet[`${col}${row}`];
   const cellText = (sheet, col, row) => String(column(sheet,col,row)?.v ?? '').trim();
@@ -67,7 +67,7 @@
   }
   function mappingMarkup(rows,mappings) {
     const keys = [...new Set(rows.map(row=>row.sourceKey))];
-    return `<h3>엑셀 품목 연결</h3><p class="panel-sub">‘자두·모히또·딸기톡’은 여기서 기존 포털 품목으로 직접 연결하세요.</p><div class="tablewrap"><table><thead><tr><th>엑셀 시트</th><th>엑셀 세부항목</th><th>포털 품목</th><th>포털 세부품목</th></tr></thead><tbody>${keys.map((key,index)=>{const row=rows.find(item=>item.sourceKey===key),mapping=mappings.get(key)||{};return `<tr><td>${escape(row.sourceSheet)}</td><td>${escape(row.sourceVariant)}</td><td><select data-map-product="${index}" aria-label="${escape(row.sourceSheet+' '+row.sourceVariant+' 포털 품목')}"><option value="">선택하세요</option>${products.map(product=>`<option value="${escape(product)}" ${mapping.product===product?'selected':''}>${escape(product)}</option>`).join('')}</select></td><td><select data-map-detail="${index}" aria-label="${escape(row.sourceSheet+' '+row.sourceVariant+' 포털 세부품목')}"></select></td></tr>`}).join('')}</tbody></table></div>`;
+    return `<h3>엑셀 품목 연결</h3><p class="panel-sub">자두·모히또·딸기톡은 톡소다(병)으로 자동 연결됩니다. 필요하면 미리보기에서 품목을 변경할 수 있습니다.</p><div class="tablewrap"><table><thead><tr><th>엑셀 시트</th><th>엑셀 세부항목</th><th>포털 품목</th><th>포털 세부품목</th></tr></thead><tbody>${keys.map((key,index)=>{const row=rows.find(item=>item.sourceKey===key),mapping=mappings.get(key)||{};return `<tr><td>${escape(row.sourceSheet)}</td><td>${escape(row.sourceVariant)}</td><td><select data-map-product="${index}" aria-label="${escape(row.sourceSheet+' '+row.sourceVariant+' 포털 품목')}"><option value="">선택하세요</option>${products.map(product=>`<option value="${escape(product)}" ${mapping.product===product?'selected':''}>${escape(product)}</option>`).join('')}</select></td><td><select data-map-detail="${index}" aria-label="${escape(row.sourceSheet+' '+row.sourceVariant+' 포털 세부품목')}"></select></td></tr>`}).join('')}</tbody></table></div>`;
   }
   function previewMarkup(rows) {
     return `<h3>일자별 실적 미리보기</h3><p class="panel-sub">달성률은 기존 월 목표(박스)로 계산합니다. 본 환산은 엑셀에 명시된 기준만 반영하며, 그 외 본 수량은 미확인으로 표시됩니다.</p><div class="tablewrap"><table><thead><tr><th>엑셀 품목</th><th>담당자</th><th>일자</th><th class="num">박스</th><th class="num">본</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${escape(row.sourceSheet)} · ${escape(row.sourceVariant)}</td><td><input data-row="${index}" data-field="managerName" aria-label="담당자 ${index+1}" value="${escape(row.managerName)}"></td><td><input data-row="${index}" data-field="date" type="date" aria-label="일자 ${index+1}" value="${escape(row.date)}"></td><td><input data-row="${index}" data-field="quantity" type="number" min="0" step="any" aria-label="박스 ${index+1}" value="${escape(row.quantity)}"></td><td><input data-row="${index}" data-field="quantityBottle" type="number" min="0" step="any" aria-label="본 ${index+1}" placeholder="${row.quantityBottle==null?'미확인':''}" value="${row.quantityBottle==null?'':escape(row.quantityBottle)}"></td></tr>`).join('')}</tbody></table></div>`;
@@ -129,7 +129,8 @@
           detailSelect.addEventListener('change',()=>mappings.set(key,{product:productSelect.value,detail:detailSelect.value}));
         }
         save.hidden=false;
-        status.textContent=`${draft.rows.length}건의 일자별 내역입니다. 조회 월과 품목 연결을 확인하세요. 월 목표는 변경되지 않습니다.`;
+        const emptySheets=sources.filter(source=>!draft.rows.some(row=>row.sourceSheet===source.sheet)).map(source=>source.sheet);
+        status.textContent=`${draft.rows.length}건의 일자별 내역입니다. 품목 연결을 확인하세요. 월 목표는 변경되지 않습니다.${emptySheets.length?` 해당 월 판매내역이 없는 시트: ${emptySheets.join(', ')}.`:''}`;
       } catch(error) { status.textContent='읽기 실패: '+error.message; }
     });
     save.addEventListener('click',()=>{
@@ -145,8 +146,11 @@
           } else row[field]=raw;
         }
         const keys=[...mappings.keys()];
-        for (const key of keys) {
-          const mapping=mappings.get(key);
+        for (const [index,key] of keys.entries()) {
+          const product=preview.querySelector(`[data-map-product="${index}"]`).value;
+          const detail=preview.querySelector(`[data-map-detail="${index}"]`).value;
+          const mapping={product,detail};
+          mappings.set(key,mapping);
           if (!mapping.product) throw new Error(`‘${key.replace(':',' / ')}’을(를) 연결할 포털 품목을 선택해 주세요.`);
           if ((details[mapping.product]||[]).length&&!mapping.detail) throw new Error(`‘${key.replace(':',' / ')}’의 세부품목을 선택해 주세요.`);
         }
