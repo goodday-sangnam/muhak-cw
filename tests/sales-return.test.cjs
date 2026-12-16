@@ -9,6 +9,27 @@ const source=fs.readFileSync(path.join(root,'sales-return-import.js'),'utf8');
 const parserSource=source.match(/  function parseWorkbook\(workbook\) \{[\s\S]*?\n  \}/)[0];
 const XLSX=require('../vendor/xlsx-0.20.3.min.js');
 const parseWorkbook=vm.runInNewContext(`(${parserSource.trim()})`,{XLSX});
+const summarySource=source.match(/  function summarizeReturns\(rows, sales\) \{[\s\S]*?\n  \}/)[0];
+const summarizeReturns=vm.runInNewContext(`(${summarySource.trim()})`,{
+  format:value=>Number(value).toLocaleString('ko-KR')
+});
+
+test('영업매니저 달성률은 담당자별 회수량 합계를 판매량 합계로 나눈다',()=>{
+  const rows=[{managerName:'A',recoveredQuantity:100},{managerName:'B',recoveredQuantity:30}];
+  const summary=summarizeReturns(rows,new Map([['A',50],['B',150]]));
+  assert.equal(summary.rate,65);
+  assert.equal(summary.note,'회수 130본 / 판매 200본');
+});
+
+test('회수 또는 판매 자료가 누락되거나 판매량 합계가 0이면 달성률을 표시하지 않는다',()=>{
+  const rows=[{managerName:'A',recoveredQuantity:10},{managerName:'B',recoveredQuantity:0}];
+  assert.equal(summarizeReturns([],new Map()).rate,null);
+  assert.equal(summarizeReturns(rows,new Map([['A',20]])).rate,null);
+  assert.equal(summarizeReturns(rows,new Map([['A',20],['B',null]])).rate,null);
+  assert.equal(summarizeReturns(rows,new Map([['A',20],['B',0],['C',30]])).rate,null);
+  assert.equal(summarizeReturns(rows,new Map([['A',0],['B',0]])).rate,null);
+  assert.equal(summarizeReturns(rows,new Map([['A',20],['B',0]])).rate,50);
+});
 
 test('회수 표는 TOTAL·소계·다른 용기를 제외하고 360ml 유리병만 합산한다',()=>{
   const rows=[

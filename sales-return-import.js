@@ -45,7 +45,7 @@
   function salesByManager(month) {
     const rows=readRows(SALES);
     const reports=rows.filter(row=>row.recordType==='revenueWorkbook'&&row.date?.slice(0,7)===month).sort((a,b)=>b.date.localeCompare(a.date));
-    if (reports.length) return {source:`매출관리 월별 엑셀 보고서 (${reports[0].date} 기준)`,values:new Map((reports[0].managers||[]).map(row=>[String(row.name||'').trim(),Number(row.qtyTotal)]))};
+    if (reports.length) return {source:`매출관리 월별 엑셀 보고서 (${reports[0].date} 기준)`,values:new Map((reports[0].managers||[]).map(row=>[String(row.name||'').trim(),row.qtyTotal==null?null:Number(row.qtyTotal)]))};
     const daily=rows.filter(row=>row.recordType==='revenueDaily'&&row.date?.slice(0,7)===month);
     if (daily.length) {
       const values=new Map();
@@ -57,10 +57,28 @@
     }
     return {source:'해당 월의 매출관리 자료 없음',values:new Map()};
   }
+  function summarizeReturns(rows, sales) {
+    if (!rows.length) return {rate:null,note:'해당 월의 회수입고 자료가 없습니다.'};
+    const names=new Set(rows.map(row=>row.managerName));
+    if (rows.some(row=>!Number.isFinite(sales.get(row.managerName))||sales.get(row.managerName)<0)||
+        [...sales.keys()].some(name=>!names.has(name))) {
+      return {rate:null,note:'담당자별 회수·판매 자료를 모두 확인해 주세요.'};
+    }
+    if (rows.some(row=>!Number.isFinite(row.recoveredQuantity)||row.recoveredQuantity<0)) {
+      return {rate:null,note:'회수 수량을 확인해 주세요.'};
+    }
+    const recovered=rows.reduce((sum,row)=>sum+row.recoveredQuantity,0);
+    const sold=rows.reduce((sum,row)=>sum+sales.get(row.managerName),0);
+    if (!sold) return {rate:null,note:'판매량 합계가 0입니다.'};
+    return {rate:recovered/sold*100,note:`회수 ${format(recovered)}본 / 판매 ${format(sold)}본`};
+  }
   function render() {
     const month=$('#performanceMonth').value;
     const all=readRows(RECORDS), imported=all.filter(row=>row.recordType==='salesReturnSummary'&&row.reportMonth===month);
     const sales=salesByManager(month);
+    const summary=summarizeReturns(imported,sales.values);
+    $('#performanceSalesRate').textContent=summary.rate==null?'-':`${summary.rate.toFixed(1)}%`;
+    $('#performanceSalesNote').textContent=summary.note;
     $('#salesReturnAdmin').hidden=!isAdmin();
     $('#salesReturnPanel thead .admin-column').hidden=!isAdmin();
     $('#salesReturnSource').textContent=sales.source;
@@ -139,7 +157,9 @@
       render();
     } catch(error) { status.textContent='삭제 실패: '+error.message; }
   });
-  window.addEventListener('portal-bulk-deleted',event=>{if(event.detail.key===RECORDS)render()});
+  window.addEventListener('sales-return-data-changed',render);
+  window.addEventListener('revenue-data-changed',render);
+  window.addEventListener('portal-bulk-deleted',event=>{if(event.detail.key===RECORDS||event.detail.key===SALES)render()});
   $('#loginForm').addEventListener('submit',()=>setTimeout(render,0));
   render();
 })();
