@@ -5,7 +5,7 @@ The project uses Supabase project `https://amvbuxcxlojusgfrqsfu.supabase.co` wit
 ## Accounts and access
 
 - Admin account: `jinyeongjin67@gmail.com`; can manage all records.
-- Shared viewer account: `muhak@gmail.com`; can create and edit secondary dealers and organizations, but cannot delete records or write other categories.
+- Shared viewer account: `muhak@gmail.com`; can create and edit secondary dealers and organizations, and create, edit and delete branch schedules. Other categories remain restricted.
 - Open `shared-portal.html` for the Supabase-backed sign-in page. Do not use the legacy standalone `index.html` when you need shared/cloud data.
 
 ## Change a password
@@ -25,6 +25,8 @@ Administrators can select the report date and preview, edit, and save `.xlsx` fi
 ## Database
 
 Run `supabase-setup.sql` in the SQL Editor for the project URL above. It creates the portal tables and configures RLS. **Existing deployments must run it again** to enable viewer creation and editing of secondary dealers and organizations; until then Supabase rejects those writes. Running it again is safe.
+
+For an existing deployment, run `supabase-schedule-setup.sql` in the Supabase SQL Editor to enable viewer creation, editing and deletion of branch schedules. Deploying the website alone does not apply database policies; until this SQL is run, viewer schedule writes will fail. The policy does not grant viewer write access to other performance records. The full `supabase-setup.sql` includes the same policies for new installations.
 
 Create both users under Supabase Authentication > Users. Do not put either password in chat, source code, or repository files. Rotate the shared viewer password in Supabase if it is disclosed.
 

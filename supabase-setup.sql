@@ -88,3 +88,24 @@ create policy "viewer updates organizations" on public.portal_organizations
   for update to authenticated
   using ((auth.jwt() ->> 'email') = 'muhak@gmail.com')
   with check ((auth.jwt() ->> 'email') = 'muhak@gmail.com');
+
+-- Branch schedules are the only performance records the shared viewer may change.
+drop policy if exists "viewer inserts branch schedules" on public.portal_performance;
+create policy "viewer inserts branch schedules" on public.portal_performance
+  for insert to authenticated
+  with check ((auth.jwt() ->> 'email') = 'muhak@gmail.com'
+    and data ->> 'recordType' = 'branchSchedule' and id like 'branch-schedule:%'
+    and data ->> 'id' = id);
+drop policy if exists "viewer updates branch schedules" on public.portal_performance;
+create policy "viewer updates branch schedules" on public.portal_performance
+  for update to authenticated
+  using ((auth.jwt() ->> 'email') = 'muhak@gmail.com'
+    and data ->> 'recordType' = 'branchSchedule' and id like 'branch-schedule:%')
+  with check ((auth.jwt() ->> 'email') = 'muhak@gmail.com'
+    and data ->> 'recordType' = 'branchSchedule' and id like 'branch-schedule:%'
+    and data ->> 'id' = id);
+drop policy if exists "viewer deletes branch schedules" on public.portal_performance;
+create policy "viewer deletes branch schedules" on public.portal_performance
+  for delete to authenticated
+  using ((auth.jwt() ->> 'email') = 'muhak@gmail.com'
+    and data ->> 'recordType' = 'branchSchedule' and id like 'branch-schedule:%');
