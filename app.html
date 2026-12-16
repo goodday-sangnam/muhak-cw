@@ -118,6 +118,7 @@ document.querySelectorAll('[data-performance-back]').forEach(button=>button.addE
 document.querySelectorAll('.nav-link[data-page="performance"]').forEach(link=>link.addEventListener('click',showPerformanceChooser));
 $('#appGrid').addEventListener('click',e=>{if(e.target.closest('[data-open="performance"]'))showPerformanceChooser()});
 window.addEventListener('portal-bulk-deleted',e=>{if(e.detail.key!==RECORDS)return;const data=read(RECORDS);records=data.filter(r=>r.recordType!=='salesGoal');goals=data.filter(r=>r.recordType==='salesGoal');for(const prefix of ['salesGoal','promotionGoal'])if(e.detail.ids.includes($(`#${prefix}RecordId`).value)){$(`#${prefix}Form`).reset();$(`#${prefix}RecordId`).value='';detailControl(`#${prefix}Product`,`#${prefix}Detail`,`#${prefix}DetailLabel`)}if(e.detail.ids.includes($('#salesPerformanceRecordId').value))resetSales();if(e.detail.ids.includes($('#promotionPerformanceRecordId').value))resetPromotion();if(e.detail.ids.includes($('#nhOutletRecordId').value))resetNhOutlet();render()});
+window.addEventListener('sales-return-data-changed',()=>{const data=read(RECORDS);records=data.filter(r=>r.recordType!=='salesGoal');goals=data.filter(r=>r.recordType==='salesGoal');render()});
 setMonthlyDates();detailControl('#salesGoalProduct','#salesGoalDetail','#salesGoalDetailLabel');detailControl('#promotionGoalProduct','#promotionGoalDetail','#promotionGoalDetailLabel');detailControl('#salesPerformanceProduct','#salesPerformanceDetail','#salesPerformanceDetailLabel');detailControl('#promotionPerformanceProduct','#promotionPerformanceDetail','#promotionPerformanceDetailLabel');$('#salesPerformanceDate').value=today();$('#promotionPerformanceDate').value=today();setAdminVisibility();render();
 })();
 </script>
@@ -151,6 +152,7 @@ setMonthlyDates();detailControl('#salesGoalProduct','#salesGoalDetail','#salesGo
 <script src="./vendor/xlsx-0.20.3.min.js"></script>
 <script src="./workbook-import.js?v=6"></script>
 <script src="./promotion-workbook-import.js?v=3"></script>
-<script src="./bulk-delete.js?v=2"></script>
+<script src="./sales-return-import.js?v=1"></script>
+<script src="./bulk-delete.js?v=3"></script>
 <script src="./table-filters.js?v=2"></script>
 </body></html>

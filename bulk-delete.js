@@ -8,6 +8,7 @@
     {id:'salesGoalRows',key:performance,goal:true},
     {id:'promotionGoalRows',key:performance,goal:true},
     {id:'salesPerformanceRows',key:performance,selector:'[data-delete-sales]',attribute:'deleteSales'},
+    {id:'salesReturnRows',key:performance,selector:'[data-sales-return-delete]',attribute:'salesReturnDelete'},
     {id:'promotionPerformanceRows',key:performance,selector:'[data-delete-promo]',attribute:'deletePromo'},
     {id:'nhOutletRows',key:performance,selector:'[data-delete-nh]',attribute:'deleteNh'},
     {id:'pdTableRows',key:annual,selector:'[data-pd-action="deleteAccount"]',attribute:'id',accounts:true,label:'거래처'},

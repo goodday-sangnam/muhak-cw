@@ -1,0 +1,42 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root=path.join(__dirname,'..');
+const source=fs.readFileSync(path.join(root,'sales-return-import.js'),'utf8');
+const parserSource=source.match(/  function parseWorkbook\(workbook\) \{[\s\S]*?\n  \}/)[0];
+const XLSX=require('../vendor/xlsx-0.20.3.min.js');
+const parseWorkbook=vm.runInNewContext(`(${parserSource.trim()})`,{XLSX});
+
+test('회수 표는 TOTAL·소계·다른 용기를 제외하고 360ml 유리병만 합산한다',()=>{
+  const rows=[
+    ['담당자','품명','품목소분류','용기반환용도','수량'],
+    ['매니저A','TOTAL','','',999],
+    ['매니저A','360ml 녹색 유리병','유리병','가정용',10],
+    ['매니저A','360ml 녹색 유리병','유리병','유흥용',20],
+    ['매니저A','360ml 녹색 유리병 소계','유리병','',30],
+    ['매니저A','360ml 투명 유리병','유리병','가정용',5],
+    ['매니저A','파렛트','파렛트','유흥용',100],
+    ['매니저A','360ml P-BOX(무학)','P-Box','유흥용',80],
+    ['매니저B','TOTAL','','',0]
+  ];
+  const managers=parseWorkbook({Sheets:{Sheet1:XLSX.utils.aoa_to_sheet(rows)},SheetNames:['Sheet1']});
+  assert.deepEqual(JSON.parse(JSON.stringify(managers)),[
+    {managerName:'매니저A',greenBottle:30,clearBottle:5,recoveredQuantity:35},
+    {managerName:'매니저B',greenBottle:0,clearBottle:0,recoveredQuantity:0}
+  ]);
+});
+
+test('제공된 회수입고 엑셀에서 담당자별 유리병 회수량을 읽는다',{
+  skip:!process.env.SALES_RETURN_WORKBOOK
+},()=>{
+  const workbook=XLSX.read(fs.readFileSync(process.env.SALES_RETURN_WORKBOOK),{type:'buffer',sheetRows:10000});
+  const managers=parseWorkbook(workbook);
+  const find=name=>managers.find(row=>row.managerName===name);
+  assert.deepEqual(JSON.parse(JSON.stringify(
+    managers.map(row=>[row.managerName,row.greenBottle,row.clearBottle,row.recoveredQuantity]),
+  )),[['우정원',636962,0,636962],['육진원',239290,21000,260290],['이성수',0,0,0]]);
+  assert.equal(find('육진원').recoveredQuantity,260290);
+});
