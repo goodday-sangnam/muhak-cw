@@ -127,13 +127,13 @@
     const spec = specs[kind], month = $(`#${kind}ManagementMonth`).value;
     const rows = JSON.parse(localStorage.getItem(spec.key) || '[]');
     const reports = rows.filter(row=>row.recordType===spec.type && row.date?.startsWith(month+'-')).sort((a,b)=>b.date.localeCompare(a.date));
-    $(`#${kind}ManagementReports`).innerHTML = reports.length ? reports.map(row=>reportMarkup(kind,row,false)).join('') : '<p class="empty">선택한 월에 저장된 엑셀 보고서가 없습니다.</p>';
+    $(`#${kind}ManagementReports`).innerHTML = reports.length ? reports.map(row=>reportMarkup(kind,row,true)).join('') : '<p class="empty">선택한 월에 저장된 엑셀 보고서가 없습니다.</p>';
   }
   function setup(kind) {
     const spec = specs[kind], host = $(spec.page);
     const overview = $('#page-overview');
-    overview.insertAdjacentHTML('beforeend',`<section class="panel"><div class="tablehead"><div><h2>${kind==='revenue'?'매출 관리':'1차 거래처 관리'} 월별 엑셀 보고서</h2><div class="panel-sub">같은 달에 저장한 보고서를 날짜별로 모두 표시합니다. 누계 보고서는 합산하지 않습니다.</div></div><label>조회 월<input type="month" id="${kind}WorkbookMonth"></label></div><div id="${kind}WorkbookReports"></div></section>`);
-    $(spec.date).closest('.panel').insertAdjacentHTML('afterend',`<section class="panel"><div class="tablehead"><div><h2>월별 엑셀 실적</h2><div class="panel-sub">선택한 월에 등록된 날짜별 보고서를 표시합니다. 삭제는 종합 현황에서 할 수 있습니다.</div></div><label>조회 월<input type="month" id="${kind}ManagementMonth"></label></div><div id="${kind}ManagementReports"></div></section>`);
+    overview.insertAdjacentHTML('beforeend',`<section class="panel" hidden><div class="tablehead"><div><h2>${kind==='revenue'?'매출 관리':'1차 거래처 관리'} 월별 엑셀 보고서</h2><div class="panel-sub">같은 달에 저장한 보고서를 날짜별로 모두 표시합니다. 누계 보고서는 합산하지 않습니다.</div></div><label>조회 월<input type="month" id="${kind}WorkbookMonth"></label></div><div id="${kind}WorkbookReports"></div></section>`);
+    $(spec.date).closest('.panel').insertAdjacentHTML('afterend',`<section class="panel"><div class="tablehead"><div><h2>월별 엑셀 실적</h2><div class="panel-sub">선택한 월에 등록된 날짜별 보고서를 표시합니다.</div></div><label>조회 월<input type="month" id="${kind}ManagementMonth"></label></div><div id="${kind}ManagementReports"></div></section>`);
     host.insertAdjacentHTML('afterbegin',`<section class="panel"><h2>엑셀로 자동 입력</h2><p class="panel-sub">엑셀의 실제 보고 기준일에 맞게 날짜를 지정하세요. 미리보기에서 수정한 후 저장합니다. 같은 기준일의 이전 엑셀 자료만 교체하며 직접 입력한 자료는 보관합니다. 합계와 상세 값은 각각 원본대로 저장되므로 수정 시 관련 합계도 확인해 주세요.</p><label>엑셀 보고 기준일<input type="date" id="${kind}WorkbookDate" required></label><label>엑셀 파일 (.xlsx)<input type="file" id="${kind}WorkbookFile" accept=".xlsx"></label><div class="actions"><button type="button" class="btn" id="${kind}WorkbookRead">미리보기</button><button type="button" class="btn primary" id="${kind}WorkbookSave" hidden>확인 후 저장</button></div><div class="status" id="${kind}WorkbookStatus" role="status"></div><div id="${kind}WorkbookPreview"></div></section>`);
     const file = $(`#${kind}WorkbookFile`), status = $(`#${kind}WorkbookStatus`), save = $(`#${kind}WorkbookSave`), previewArea = $(`#${kind}WorkbookPreview`);
     const dateInput = $(`#${kind}WorkbookDate`), monthInput = $(`#${kind}WorkbookMonth`), managementMonth = $(`#${kind}ManagementMonth`);

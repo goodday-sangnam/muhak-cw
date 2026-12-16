@@ -26,7 +26,7 @@ test('각 관리 화면은 선택한 월의 보고서만 최신 날짜부터 표
   };
   const renderReports = vm.runInNewContext(`(${code.trim()})`,env);
   renderReports('revenue');
-  assert.equal(elements['#revenueManagementReports'].innerHTML,'revenue:current:falserevenue:previous:false');
+  assert.equal(elements['#revenueManagementReports'].innerHTML,'revenue:current:truerevenue:previous:true');
   elements['#revenueManagementMonth'].value = '2026-10';
   renderReports('revenue');
   assert.match(elements['#revenueManagementReports'].innerHTML,/저장된 엑셀 보고서가 없습니다/);

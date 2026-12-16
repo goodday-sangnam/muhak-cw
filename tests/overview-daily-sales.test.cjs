@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname,'..','overview-daily-sales.js'),'utf8');
 const code = source.slice(source.indexOf('  const validQuantity'),source.indexOf('  const style ='));
-const {buildDailyIndex,compareDays,dailyValue,previousDay} = vm.runInNewContext(`(()=>{${code};return {buildDailyIndex,compareDays,dailyValue,previousDay}})()`,{Intl,Date});
+const {buildDailyIndex,compareDays,dailyValue,previousDay,monthTotal,monthlySeries} = vm.runInNewContext(`(()=>{${code};return {buildDailyIndex,compareDays,dailyValue,previousDay,monthTotal,monthlySeries}})()`,{Intl,Date});
 
 test('같은 날 엑셀 보고서를 우선하고 엑셀이 없는 날은 직접 입력을 합산한다',()=>{
   const index = buildDailyIndex([
@@ -56,4 +56,36 @@ test('직접 입력 중 수량이 미확인이면 담당자 합계와 전체 합
   assert.equal(dailyValue(index,'2026-12-02','가'),null);
   assert.equal(dailyValue(index,'2026-12-02','나'),4);
   assert.equal(dailyValue(index,'2026-12-02',''),null);
+});
+
+test('월별 그래프는 등록된 일별 수량을 합산해 전월과 비교하고 연도 경계를 처리한다',()=>{
+  const index=buildDailyIndex([
+    {recordType:'revenueWorkbook',date:'2026-12-01',managers:[{name:'가',qtyDaily:100},{name:'나',qtyDaily:30}]},
+    {recordType:'revenueDaily',date:'2026-12-01',manager:'가',qty:900},
+    {recordType:'revenueDaily',date:'2026-12-15',manager:'가',qty:20},
+    {recordType:'revenueWorkbook',date:'2027-01-05',managers:[{name:'가',qtyDaily:180},{name:'나',qtyDaily:40}]}
+  ]);
+  const jan=monthlySeries(index,'2027-01','').at(-1);
+  assert.equal(jan.total,220);
+  assert.equal(jan.days,1);
+  assert.equal(jan.difference,70);
+  assert.equal(jan.percent,70/150*100);
+  const individual=monthlySeries(index,'2027-01','가').at(-1);
+  assert.equal(individual.difference,60);
+  assert.equal(individual.percent,50);
+  assert.equal(monthTotal(index,'2026-11','가').total,null);
+});
+
+test('월별 미확인 수량과 전월이 0인 경우 불확실한 합계나 증감률은 표시하지 않는다',()=>{
+  const index=buildDailyIndex([
+    {recordType:'revenueWorkbook',date:'2026-10-01',managers:[{name:'가',qtyDaily:0}]},
+    {recordType:'revenueWorkbook',date:'2026-11-01',managers:[{name:'가',qtyDaily:10}]},
+    {recordType:'revenueWorkbook',date:'2026-12-01',managers:[{name:'가',qtyDaily:null}]}
+  ]);
+  const series=monthlySeries(index,'2026-12','가');
+  assert.equal(series.at(-2).difference,10);
+  assert.equal(series.at(-2).percent,null);
+  assert.equal(series.at(-1).total,null);
+  assert.equal(series.at(-1).unknown,1);
+  assert.equal(series.at(-1).difference,null);
 });

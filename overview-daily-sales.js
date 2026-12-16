@@ -67,6 +67,29 @@
     const values = [...quantities.values()];
     return values.some(value=>value == null) ? null : values.reduce((sum,value)=>sum+value,0);
   }
+  function shiftMonth(month,offset) {
+    const [year,value] = month.split('-').map(Number);
+    const date = new Date(Date.UTC(year,value-1+offset,1));
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,'0')}`;
+  }
+  function monthTotal(index,month,manager) {
+    let total = 0, days = 0, unknown = 0;
+    for (const [date,data] of index) {
+      if (!date.startsWith(month+'-') || !data.quantities.size || (manager && !data.quantities.has(manager))) continue;
+      days++;
+      const value = dailyValue(index,date,manager);
+      if (value == null) unknown++; else total += value;
+    }
+    return {total:days && !unknown ? total : null,days,unknown};
+  }
+  function monthlySeries(index,endMonth,manager) {
+    return Array.from({length:12},(_,i)=>{
+      const month = shiftMonth(endMonth,i-11), current = monthTotal(index,month,manager);
+      const previous = monthTotal(index,shiftMonth(month,-1),manager);
+      const difference = current.total == null || previous.total == null ? null : current.total-previous.total;
+      return {month,...current,difference,percent:difference == null || previous.total === 0 ? null : difference/previous.total*100};
+    });
+  }
   const style = document.createElement('style');
   style.textContent = `
     .daily-overview .daily-overview-head{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -94,8 +117,19 @@
       <details><summary>일자별 판매량 숫자로 보기</summary><div class="tablewrap"><table><thead><tr><th>일자</th><th class="num">판매량 (본)</th><th>자료 출처</th></tr></thead><tbody id="overviewDailyTrendRows"></tbody></table></div></details>
       <p class="daily-note" id="overviewDailyStatus" role="status"></p>
     </section>`);
+  $('#dailyOverview').insertAdjacentHTML('afterend',`
+    <section class="panel daily-overview" id="monthlyOverview">
+      <div class="daily-overview-head"><div><h2>월별 판매량 및 전월 대비</h2><div class="panel-sub">선택한 달까지 최근 12개월 · 단위: 본</div></div><label>기준 월<input type="month" id="overviewMonthlyMonth"></label><label>담당자<select id="overviewMonthlyManager"><option value="">전체 담당자</option></select></label></div>
+      <p class="daily-note">매출관리의 등록된 일일 판매량을 합산합니다. 같은 날은 엑셀을 우선하고 없으면 직접 입력을 사용합니다. 미등록 날짜는 제외하므로 월 전체 실적과 다를 수 있습니다. 미확인 수량이 있으면 해당 월은 ‘-’입니다.</p>
+      <div class="daily-chart" id="overviewMonthlyChart"></div>
+      <div class="tablewrap"><table><thead><tr><th>월</th><th class="num">판매량 (본)</th><th class="num">등록 일수</th><th class="num">전월 대비 증감량</th><th class="num">전월 대비 증감률</th></tr></thead><tbody id="overviewMonthlyRows"></tbody></table></div>
+      <p class="daily-note">전월 자료가 없거나 판매량이 0이면 증감률을 표시하지 않습니다. 그래프는 가로로 스크롤할 수 있습니다.</p>
+      <p class="daily-note" id="overviewMonthlyStatus" role="status"></p>
+    </section>`);
   const dateInput = $('#overviewDailyDate'), managerSelect = $('#overviewDailyManager');
+  const monthInput = $('#overviewMonthlyMonth'), monthlyManager = $('#overviewMonthlyManager');
   dateInput.value = today();
+  monthInput.value = dateInput.value.slice(0,7);
   function renderChart(index,date,manager) {
     const [year,month] = date.split('-').map(Number), days = new Date(Date.UTC(year,month,0)).getUTCDate();
     const values = Array.from({length:days},(_,i)=>{
@@ -148,9 +182,43 @@
       status.textContent = '판매량 조회 실패: '+error.message;
     }
   }
+  function renderMonthly() {
+    const status = $('#overviewMonthlyStatus');
+    try {
+      const month = monthInput.value;
+      if (!month) throw new Error('기준 월을 선택해 주세요.');
+      const rows = JSON.parse(localStorage.getItem(KEY)||'[]');
+      if (!Array.isArray(rows)) throw new Error('매출 자료 형식이 올바르지 않습니다.');
+      const index = buildDailyIndex(rows), names = new Set(), selected = monthlyManager.value;
+      const earliest = shiftMonth(month,-12);
+      for (const [date,data] of index) if (date.slice(0,7) >= earliest && date.slice(0,7) <= month)
+        for (const name of data.quantities.keys()) names.add(name);
+      monthlyManager.innerHTML = '<option value="">전체 담당자</option>'+[...names].sort((a,b)=>a.localeCompare(b,'ko')).map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
+      monthlyManager.value = names.has(selected) ? selected : '';
+      const series = monthlySeries(index,month,monthlyManager.value), defined = series.filter(item=>item.total != null);
+      const max = Math.max(0,...defined.map(item=>item.total)), scale = Math.max(max,1), width = 720, baseline = 175, height = 140, step = 55;
+      $('#overviewMonthlyChart').innerHTML = defined.length ? `<svg viewBox="0 0 ${width} 220" style="min-width:${width}px" role="img" aria-label="${esc(monthlyManager.value||'전체 담당자')} 최근 12개월 판매량 그래프"><line x1="20" y1="${baseline}" x2="${width-10}" y2="${baseline}" stroke="#cdd5d1"/><text x="20" y="20" font-size="11" fill="#68718c">최대 ${fmt(max)}본</text>${series.map((item,i)=>{
+        const x=30+i*step, h=item.total == null ? 0 : item.total/scale*height;
+        const bar=item.total == null ? '' : `<rect x="${x}" y="${(baseline-h).toFixed(1)}" width="36" height="${Math.max(item.total===0?2:0,h).toFixed(1)}" rx="2" fill="#28785f"><title>${item.month}: ${fmt(item.total)}본 (${item.days}일)</title></rect>`;
+        return `${bar}<text x="${x+18}" y="195" text-anchor="middle" font-size="10" fill="#68718c">${item.month.slice(2)}</text>`;
+      }).join('')}</svg>` : '<p class="empty">선택한 기간에 표시할 판매량이 없습니다.</p>';
+      $('#overviewMonthlyRows').innerHTML = [...series].reverse().map(item=>{
+        const sign=item.difference>0?'+':'', cls=item.difference>0?'increase':item.difference<0?'decrease':'';
+        return `<tr><td>${item.month}</td><td class="num">${item.total==null?'-':fmt(item.total)}</td><td class="num">${item.days}일${item.unknown?` (미확인 ${item.unknown}일)`:''}</td><td class="num ${cls}">${item.difference==null?'-':sign+fmt(item.difference)}</td><td class="num ${cls}">${item.percent==null?'-':sign+item.percent.toFixed(1)+'%'}</td></tr>`;
+      }).join('');
+      status.textContent = '';
+    } catch (error) {
+      $('#overviewMonthlyChart').innerHTML = '';
+      $('#overviewMonthlyRows').innerHTML = '<tr><td colspan="5" class="empty">월별 판매량을 표시할 수 없습니다.</td></tr>';
+      status.textContent = '월별 판매량 조회 실패: '+error.message;
+    }
+  }
   dateInput.addEventListener('change',render);
   managerSelect.addEventListener('change',render);
-  window.addEventListener('revenue-data-changed',render);
-  window.addEventListener('portal-bulk-deleted',event=>{if(event.detail.key===KEY)render()});
+  monthInput.addEventListener('change',renderMonthly);
+  monthlyManager.addEventListener('change',renderMonthly);
+  window.addEventListener('revenue-data-changed',()=>{render();renderMonthly()});
+  window.addEventListener('portal-bulk-deleted',event=>{if(event.detail.key===KEY){render();renderMonthly()}});
   render();
+  renderMonthly();
 })();

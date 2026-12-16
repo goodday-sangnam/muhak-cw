@@ -101,6 +101,8 @@
   }
   setupReports('revenueWorkbookReports');
   setupReports('dealerWorkbookReports');
+  setupReports('revenueManagementReports');
+  setupReports('dealerManagementReports');
   findTables(document.body);
   new MutationObserver(records=>{
     for (const record of records) for (const node of record.addedNodes) findTables(node);

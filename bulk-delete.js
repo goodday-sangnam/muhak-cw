@@ -21,7 +21,9 @@
     {id:'revManagerRows',key:revenue,selector:'[data-rev-delete="managerGoal"]',attribute:'id'},
     {id:'revDailyRows',key:revenue,selector:'[data-rev-delete="daily"]',attribute:'id'},
     {id:'revenueWorkbookReports',key:revenue,reports:true},
-    {id:'dealerWorkbookReports',key:annual,reports:true}
+    {id:'dealerWorkbookReports',key:annual,reports:true},
+    {id:'revenueManagementReports',key:revenue,reports:true},
+    {id:'dealerManagementReports',key:annual,reports:true}
   ];
   const isAdmin = () => sessionStorage.getItem('moa-role') === 'admin';
   for (const config of configs) {
