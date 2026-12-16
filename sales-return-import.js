@@ -78,34 +78,38 @@
       <div class="panel-sub" style="padding:0 18px">회수입고 파일의 기준 월은 파일에 없어 조회 월을 사용합니다. 매출은 해당 월의 가장 최근 매출관리 보고서 수량을 기준으로 합니다. TOTAL과 소계 행은 중복 합산하지 않습니다.</div>
       <div id="salesReturnAdmin" class="panel" style="margin:12px 18px">
         <label>회수입고 집계표 (.xlsx)<input id="salesReturnFile" type="file" accept=".xlsx"></label>
-        <div class="actions"><button id="salesReturnRead" class="btn" type="button">미리보기</button><button id="salesReturnSave" class="btn primary" type="button" hidden>확인 후 저장</button></div>
+        <div class="panel-sub">조회 월을 선택한 후 파일을 선택하면 자동으로 내용을 읽습니다. 미리보기를 확인한 뒤 저장해 주세요.</div>
+        <div class="actions"><button id="salesReturnSave" class="btn primary" type="button" hidden>확인 후 저장</button></div>
         <div id="salesReturnStatus" class="status" role="status"></div><div id="salesReturnPreview"></div>
       </div>
       <div class="panel-sub" id="salesReturnSource" style="padding:0 18px"></div>
       <div class="tablewrap"><table><thead><tr><th>담당자</th><th class="num">녹색 유리병 회수</th><th class="num">투명 유리병 회수</th><th class="num">회수 합계</th><th class="num">실제 판매 수량</th><th class="num">집계율</th><th class="num">달성률</th><th class="admin-column">작업</th></tr></thead><tbody id="salesReturnRows"></tbody></table></div>
     </section>`);
   const file=$('#salesReturnFile'),save=$('#salesReturnSave'),preview=$('#salesReturnPreview'),status=$('#salesReturnStatus');
-  let draft=null;
-  function clearDraft(){draft=null;preview.innerHTML='';save.hidden=true;status.textContent=''}
-  $('#performanceMonth').addEventListener('change',()=>{clearDraft();render()});
-  file.addEventListener('change',clearDraft);
-  $('#salesReturnRead').addEventListener('click',async()=>{
+  let draft=null,readVersion=0;
+  function clearDraft(){readVersion++;draft=null;preview.innerHTML='';save.hidden=true;status.textContent=''}
+  $('#performanceMonth').addEventListener('change',()=>{clearDraft();file.value='';render()});
+  file.addEventListener('change',async()=>{
     clearDraft();
+    const version=readVersion,selectedFile=file.files[0],month=$('#performanceMonth').value;
+    if (!selectedFile) return;
     try {
       if (!isAdmin()) throw new Error('관리자만 파일을 등록할 수 있습니다.');
-      if (!file.files.length||!/\.xlsx$/i.test(file.files[0].name)) throw new Error('.xlsx 엑셀 파일을 선택해 주세요.');
-      if (file.files[0].size>25*1024*1024) throw new Error('파일 크기는 25MB 이하여야 합니다.');
-      if (!$('#performanceMonth').value) throw new Error('조회 월을 먼저 선택해 주세요.');
+      if (!/\.xlsx$/i.test(selectedFile.name)) throw new Error('.xlsx 엑셀 파일을 선택해 주세요.');
+      if (selectedFile.size>25*1024*1024) throw new Error('파일 크기는 25MB 이하여야 합니다.');
+      if (!month) throw new Error('조회 월을 먼저 선택해 주세요.');
       if (!window.XLSX) throw new Error('엑셀 처리 프로그램을 불러오지 못했습니다. 새로고침해 주세요.');
       status.textContent='엑셀을 읽고 있습니다…';
-      const workbook=XLSX.read(await file.files[0].arrayBuffer(),{type:'array',sheetRows:10000});
-      const managers=parseWorkbook(workbook),month=$('#performanceMonth').value;
+      const bytes=await selectedFile.arrayBuffer();
+      if (version!==readVersion) return;
+      const workbook=XLSX.read(bytes,{type:'array',sheetRows:10000});
+      const managers=parseWorkbook(workbook);
       draft={month,managers};
       const sales=salesByManager(month);
       preview.innerHTML=`<p class="panel-sub">${escape(month)} 자료로 저장합니다. 매출 기준: ${escape(sales.source)}. 기존 월별 회수자료가 있으면 교체됩니다.</p><div class="tablewrap"><table><thead><tr><th>담당자</th><th class="num">녹색 유리병</th><th class="num">투명 유리병</th><th class="num">회수 합계</th><th class="num">판매 수량</th><th class="num">집계율 / 달성률</th></tr></thead><tbody>${managers.map(row=>{const sold=sales.values.get(row.managerName),ratio=Number.isFinite(sold)&&sold>0?`${(row.recoveredQuantity/sold*100).toFixed(1)}%`:'-';return`<tr><td>${escape(row.managerName)}</td><td class="num">${format(row.greenBottle)}</td><td class="num">${format(row.clearBottle)}</td><td class="num">${format(row.recoveredQuantity)}</td><td class="num">${sold==null||!Number.isFinite(sold)?'매출 자료 없음':format(sold)}</td><td class="num">${ratio}</td></tr>`}).join('')}</tbody></table></div>`;
       save.hidden=false;
       status.textContent=`${managers.length}명 담당자의 360ml 유리병 회수 수량을 읽었습니다.`;
-    } catch(error) { status.textContent='읽기 실패: '+error.message; }
+    } catch(error) { if(version===readVersion) status.textContent='읽기 실패: '+error.message; }
   });
   save.addEventListener('click',async()=>{
     if (!draft||!isAdmin()) return;
@@ -115,14 +119,14 @@
       const existing=readRows(RECORDS),previous=existing.filter(row=>row.recordType==='salesReturnSummary'&&row.reportMonth===draft.month);
       if (previous.length&&!confirm(`${draft.month}에 등록된 회수입고 자료 ${previous.length}건을 새 파일로 교체할까요?`)) return;
       const next=[...existing.filter(row=>!(row.recordType==='salesReturnSummary'&&row.reportMonth===draft.month)),...draft.managers.map(row=>({...row,id:`sales-return:${draft.month}:${encodeURIComponent(row.managerName)}`,recordType:'salesReturnSummary',reportMonth:draft.month}))];
-      save.disabled=true;status.textContent='클라우드에 저장 중…';
+      save.disabled=true;file.disabled=true;$('#performanceMonth').disabled=true;status.textContent='클라우드에 저장 중…';
       await window.parent.persistPortalCollection(RECORDS,JSON.stringify(next),JSON.stringify(existing));
       window.parent.localStorage.setItem(RECORDS,JSON.stringify(next));
       window.dispatchEvent(new CustomEvent('sales-return-data-changed'));
       status.textContent=`${draft.month} 회수입고 자료 ${draft.managers.length}건을 저장했습니다.`;
-      preview.innerHTML='';save.hidden=true;draft=null;render();
+      preview.innerHTML='';save.hidden=true;draft=null;file.value='';render();
     } catch(error) { status.textContent='저장 실패: '+error.message; }
-    finally { save.disabled=false; }
+    finally { save.disabled=false;file.disabled=false;$('#performanceMonth').disabled=false; }
   });
   $('#salesReturnRows').addEventListener('click',async event=>{
     const button=event.target.closest('[data-sales-return-delete]');

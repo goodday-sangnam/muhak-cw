@@ -40,3 +40,44 @@ test('제공된 회수입고 엑셀에서 담당자별 유리병 회수량을 �
   )),[['우정원',636962,0,636962],['육진원',239290,21000,260290],['이성수',0,0,0]]);
   assert.equal(find('육진원').recoveredQuantity,260290);
 });
+
+test('파일 선택 시 자동으로 미리보고, 읽는 중 조회 월을 바꾸면 결과를 버린다',async()=>{
+  const elements=new Map();
+  function element(selector){
+    if(!elements.has(selector)) elements.set(selector,{
+      value:'',files:[],hidden:false,innerHTML:'',textContent:'',listeners:{},
+      addEventListener(type,handler){this.listeners[type]=handler},
+      querySelector:element,querySelectorAll(){return[]},insertAdjacentHTML(){}
+    });
+    return elements.get(selector);
+  }
+  const workbook={Sheets:{Sheet1:XLSX.utils.aoa_to_sheet([
+    ['담당자','품명','품목소분류','용기반환용도','수량'],
+    ['매니저A','360ml 녹색 유리병','유리병','가정용',10]
+  ])},SheetNames:['Sheet1']};
+  const context={
+    document:{querySelector:element},
+    sessionStorage:{getItem:()=> 'admin'},
+    localStorage:{getItem:()=>null},
+    window:{addEventListener(){}},
+    XLSX:{...XLSX,read:()=>workbook},Map,Number,String,JSON
+  };
+  context.window.XLSX=context.XLSX;
+  element('#performanceMonth').value='2026-12';
+  vm.runInNewContext(source,context);
+  const file=element('#salesReturnFile'),save=element('#salesReturnSave');
+  file.files=[{name:'회수.xlsx',size:10,arrayBuffer:async()=>new ArrayBuffer(0)}];
+  await file.listeners.change();
+  assert.equal(save.hidden,false);
+  assert.match(element('#salesReturnPreview').innerHTML,/2026-12.*매니저A/s);
+
+  let finish;
+  file.files=[{name:'회수.xlsx',size:10,arrayBuffer:()=>new Promise(resolve=>{finish=resolve})}];
+  const reading=file.listeners.change();
+  element('#performanceMonth').value='2027-01';
+  element('#performanceMonth').listeners.change();
+  finish(new ArrayBuffer(0));
+  await reading;
+  assert.equal(save.hidden,true);
+  assert.equal(element('#salesReturnPreview').innerHTML,'');
+});
