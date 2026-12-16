@@ -60,8 +60,11 @@ test('카카오톡 안드로이드에서는 Chrome 열기 링크와 수동 대�
   assert.match(result.links[0].href,/^intent:\/\/example\.com\/portal\/shared-portal\.html#Intent;scheme=https;package=com\.android\.chrome;/);
   assert.doesNotMatch(result.links[0].href,/sensitive|private/);
   assert.equal(result.links[0].textContent,'Chrome으로 열기');
+  let prompted=false;
+  result.listeners.beforeinstallprompt({preventDefault(){},async prompt(){prompted=true}});
   await result.buttons[0].handlers.click();
   assert.match(result.guide.textContent,/Chrome.*카카오톡 메뉴/);
+  assert.equal(prompted,false);
 });
 
 test('카카오톡 아이폰에서는 외부 브라우저 열기와 홈 화면 추가를 안내한다',async()=>{

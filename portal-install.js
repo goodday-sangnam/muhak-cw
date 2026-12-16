@@ -43,7 +43,7 @@ window.addEventListener('beforeinstallprompt', event => {
   updateButtons();
 });
 for (const button of installButtons) button.addEventListener('click', async () => {
-  if (!installPrompt) {
+  if (isKakao || !installPrompt) {
     showInstallGuide();
     return;
   }
