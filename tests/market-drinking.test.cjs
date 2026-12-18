@@ -25,6 +25,7 @@ test('월별 음용비는 행별 비율의 평균이 아닌 테이블 수 합계
   assert.equal(monthly(rows,'상남동 A','2026-03').rate,60/110*100);
   assert.equal(monthly(rows,'상남동 A','2026-04').rate,null);
   assert.equal(monthly(rows,'상남동 A','2026-05'),null);
+  assert.equal(monthly(rows,'__all__','2026-03').rate,60/130*100);
 });
 
 test('엑셀은 허용된 담당자와 중복 상권 행을 보존하고 잘못된 행을 알려준다',()=>{

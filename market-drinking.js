@@ -2,6 +2,7 @@
   'use strict';
   const products = ['좋은데이','톡시리즈','화이트소주','부산갈매기','무학 기타','참이슬','진로','하이트진로 기타','대선','부산','대선 기타','새로','청하','롯데 기타'];
   const key = 'moa-performance-v1';
+  const ALL_AREAS = '__all__';
   const validNumber = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
   const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value+'T00:00:00Z')) && new Date(value+'T00:00:00Z').toISOString().slice(0,10) === value;
   const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -13,7 +14,7 @@
       .map(row=>String(row.managerName || '').trim()).filter(Boolean),'진영진'])].sort((a,b)=>a.localeCompare(b,'ko'));
   }
   function monthly(rows, area, month) {
-    const matching = rows.filter(row=>row.area === area && row.date.slice(0,7) === month);
+    const matching = rows.filter(row=>(area === ALL_AREAS || row.area === area) && row.date.slice(0,7) === month);
     if (!matching.length) return null;
     const result = matching.reduce((sum,row)=>({total:sum.total+row.total,muhak:sum.muhak+row.muhak}),{total:0,muhak:0});
     return {...result,rate:ratio(result),count:matching.length};
@@ -65,7 +66,7 @@
     <section id="page-market-drinking" class="page">
       <div class="head"><div><h1>상권 음용비</h1><p class="sub">상권별 무학 음용비와 월별 변화를 확인합니다.</p></div></div>
       <section class="panel"><div class="market-controls"><div><h2>월별 무학 음용비 추이</h2></div><label>상권<select id="marketArea"></select></label><label>기준 연도<input id="marketYear" type="number" min="1900" max="2100"></label></div>
-        <p class="market-note">무학 음용비 = 무학 제품 테이블 수 합계 ÷ 전체 소주 음용 테이블 수 합계. 자료가 없는 달이나 전체가 0인 달은 표시하지 않습니다.</p>
+        <p class="market-note">무학 음용비 = 무학 제품 테이블 수 합계 ÷ 전체 소주 음용 테이블 수 합계. ‘창원지점 전체 평균’은 저장된 모든 상권의 테이블 수를 합산해 계산합니다. 자료가 없는 달이나 전체가 0인 달은 표시하지 않습니다.</p>
         <div class="market-chart" id="marketChart"></div>
         <div class="market-controls"><label>비교 기준 월<input id="marketFrom" type="month"></label><label>비교 대상 월<input id="marketTo" type="month"></label></div>
         <p id="marketComparison" class="market-note"></p><div class="tablewrap"><table><thead><tr><th>월</th><th>무학 테이블</th><th>전체 테이블</th><th>음용비</th></tr></thead><tbody id="marketMonthly"></tbody></table></div>
@@ -126,11 +127,12 @@
   function render() {
     const rows=flatten(), select=$('#marketArea'), selected=select.value;
     const areas=[...new Set(rows.map(row=>row.area).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
-    select.innerHTML=areas.map(area=>`<option value="${esc(area)}">${esc(area)}</option>`).join('');
-    if(areas.includes(selected))select.value=selected;
+    select.innerHTML=`<option value="${ALL_AREAS}">창원지점 전체 평균</option>`+areas.map(area=>`<option value="${esc(area)}">${esc(area)}</option>`).join('');
+    select.value=areas.includes(selected)?selected:ALL_AREAS;
     const area=select.value, year=$('#marketYear').value;
     const values=Array.from({length:12},(_,i)=>monthly(rows,area,`${year}-${String(i+1).padStart(2,'0')}`));
-    $('#marketChart').innerHTML=area?chart(values,year,area):'<p class="empty">등록된 자료가 없습니다.</p>';
+    const areaLabel=area===ALL_AREAS?'창원지점 전체 평균':area;
+    $('#marketChart').innerHTML=rows.length?chart(values,year,areaLabel):'<p class="empty">등록된 자료가 없습니다.</p>';
     $('#marketMonthly').innerHTML=values.map((value,i)=>`<tr><td>${esc(year)}-${String(i+1).padStart(2,'0')}</td><td>${number(value?.muhak)}</td><td>${number(value?.total)}</td><td>${value?.rate == null?'-':number(value.rate)+'%'}</td></tr>`).join('');
     const from=$('#marketFrom').value,to=$('#marketTo').value, a=monthly(rows,area,from),b=monthly(rows,area,to);
     const delta=a?.rate != null&&b?.rate != null?b.rate-a.rate:null, change=delta != null&&a.rate!==0?delta/a.rate*100:null;
