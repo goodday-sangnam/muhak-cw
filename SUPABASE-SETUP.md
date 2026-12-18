@@ -22,11 +22,15 @@ Only records created or changed after using `shared-portal.html` are automatical
 
 Administrators can select the report date and preview, edit, and save `.xlsx` files in 매출 관리 and 1차 거래처 관리. 종합 현황 displays both monthly report views for administrators and viewers, listing every saved report for the selected month by report date; cumulative snapshots are not added together. The supported formats are the supplied 창원지점 report workbooks: the `카톡보고` sheet for sales and the `창원` sheet for dealers. Files are processed in the browser; only the confirmed report is stored in the existing Supabase tables. Re-uploading replaces the report for the same date, without deleting manually entered records. Enter the actual report date carefully: the sales sheet does not contain a complete date. Excel formulas must have saved, error-free results. Subtotals and details are independent source values, so check both when editing the preview.
 
+For 상권 음용비, first select the roster month in 실적관리. An administrator can preview the workbook's `일별 DB` sheet; rows are limited to that month's registered promotion goals or performance names plus 진영진, including for historical workbook months. Invalid dates and mismatched totals are reported and excluded. Confirming an import replaces only the imported workbook documents for the months present; manual entries are retained and included in the totals, so avoid entering the same data twice. Missing numeric cells are treated as zero, as in the workbook's SUM formula. Monthly 무학 음용비 is the sum of 무학 table counts divided by the sum of all product table counts; month comparison shows both percentage-point difference and relative percentage change. Viewer accounts can read but cannot edit this category.
+
 ## Database
 
 Run `supabase-setup.sql` in the SQL Editor for the project URL above. It creates the portal tables and configures RLS. **Existing deployments must run it again** to enable viewer creation and editing of secondary dealers and organizations; until then Supabase rejects those writes. Running it again is safe.
 
 For an existing deployment, run `supabase-schedule-setup.sql` in the Supabase SQL Editor to enable viewer creation, editing and deletion of branch schedules. Deploying the website alone does not apply database policies; until this SQL is run, viewer schedule writes will fail. The policy does not grant viewer write access to other performance records. The full `supabase-setup.sql` includes the same policies for new installations.
+
+For 상권 음용비, run `supabase-market-drinking-setup.sql` in the Supabase SQL Editor. It creates a separate table readable by signed-in users and writable only by the admin. The website deployment does not execute this SQL. The full setup script also contains these settings.
 
 Create both users under Supabase Authentication > Users. Do not put either password in chat, source code, or repository files. Rotate the shared viewer password in Supabase if it is disclosed.
 
