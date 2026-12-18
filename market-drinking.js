@@ -3,6 +3,7 @@
   const products = ['좋은데이','톡시리즈','화이트소주','부산갈매기','무학 기타','참이슬','진로','하이트진로 기타','대선','부산','대선 기타','새로','청하','롯데 기타'];
   const key = 'moa-performance-v1';
   const ALL_AREAS = '__all__';
+  const isTeamArea = area => /대판팀|행사팀|ABT|전사판촉/.test(area||'');
   const validNumber = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
   const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value+'T00:00:00Z')) && new Date(value+'T00:00:00Z').toISOString().slice(0,10) === value;
   const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -36,7 +37,7 @@
     for (let i=13;i<=end;i++) {
       const year=value(0,i), month=value(1,i), day=value(2,i), manager=text(5,i);
       if (year == null && month == null && day == null) continue;
-      if (!allowed.has(manager)) { excluded++; continue; }
+      if (!allowed.has(manager) || isTeamArea(text(8,i))) { excluded++; continue; }
       try {
         if (![year,month,day].every(Number.isInteger) || year < 1900 || year > 2100) throw new Error('연도·월·일 오류');
         const date=`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
@@ -44,7 +45,7 @@
         const quantities=products.map((_,j)=>numeric(17+j,i));
         const total=numeric(10,i), calculated=quantities.reduce((a,b)=>a+b,0);
         if (Math.abs(total-calculated)>0.001) throw new Error('소주음용 테이블 수와 제품별 합계 불일치');
-        rows.push({date,manager,branch:text(4,i),district:text(6,i),team:text(7,i),area:text(8,i),staff:numeric(9,i),visited:numeric(11,i),additional:numeric(12,i),conversion:numeric(13,i),quantities,total,muhak:quantities.slice(0,5).reduce((a,b)=>a+b,0),sourceRow:i});
+        rows.push({date,manager,branch:text(4,i),district:text(6,i),area:text(8,i),staff:numeric(9,i),visited:numeric(11,i),additional:numeric(12,i),conversion:numeric(13,i),quantities,total,muhak:quantities.slice(0,5).reduce((a,b)=>a+b,0),sourceRow:i});
       } catch(error) { warnings.push(`${i}행 (${manager}): ${error.message}`); }
     }
     return {rows,warnings,excluded};
@@ -76,12 +77,12 @@
       </section>
       <section class="panel" id="marketManualPanel"><h2>일일 자료 직접 입력</h2><p class="market-note">제품별 테이블 수를 입력하면 전체와 무학 음용비가 자동 계산됩니다. 빈 숫자 칸은 0으로 계산합니다.</p>
         <form id="marketForm"><input type="hidden" id="marketId"><div class="market-form-grid">
-          <label>일자<input type="date" id="marketDate" required></label><label>담당자<select id="marketManager" required></select></label><label>지점<input id="marketBranch" value="창원"></label><label>지역<input id="marketDistrict"></label><label>ML/MD<input id="marketTeam"></label><label>상권<input id="marketInputArea" required></label>
+          <label>일자<input type="date" id="marketDate" required></label><label>담당자<select id="marketManager" required></select></label><label>지점<input id="marketBranch" value="창원"></label><label>지역<input id="marketDistrict"></label><label>상권<input id="marketInputArea" required></label>
           <label>판촉인원<input id="marketStaff" type="number" min="0" step="1"></label><label>방문업체 수<input id="marketVisited" type="number" min="0" step="1"></label><label>추가테이블<input id="marketAdditional" type="number" min="0" step="1"></label><label>전환판촉<input id="marketConversion" type="number" min="0" step="1"></label>
           ${products.map((name,i)=>`<label>${esc(name)}<input type="number" min="0" step="1" data-market-product="${i}"></label>`).join('')}
         </div><div class="actions"><button type="button" class="btn" id="marketReset">초기화</button><button type="submit" class="btn primary">저장</button></div></form>
       </section>
-      <section class="panel"><div class="market-controls"><h2>일일 자료</h2><label>조회 월<input id="marketListMonth" type="month"></label><button class="btn" type="button" id="marketExport">엑셀 내려받기</button></div><p class="market-note">직접 입력과 엑셀 자료는 함께 합산됩니다. 같은 자료를 중복 입력하지 않도록 확인해 주세요. 표는 가로로 스크롤할 수 있습니다.</p><div class="tablewrap market-table"><table><thead><tr><th>일자</th><th>담당자</th><th>지점</th><th>지역</th><th>ML/MD</th><th>상권</th><th>판촉인원</th><th>방문업체</th><th>추가</th><th>전환</th>${products.map(name=>`<th>${esc(name)}</th>`).join('')}<th>무학</th><th>전체</th><th>음용비</th><th>출처</th><th>작업</th></tr></thead><tbody id="marketRows"></tbody></table></div><p id="marketStatus" class="market-note market-status" role="status"></p></section>
+      <section class="panel"><div class="market-controls"><h2>일일 자료</h2><label>조회 월<input id="marketListMonth" type="month"></label><button class="btn" type="button" id="marketExport">엑셀 내려받기</button></div><p class="market-note">직접 입력과 엑셀 자료는 함께 합산됩니다. 같은 자료를 중복 입력하지 않도록 확인해 주세요. 표는 가로로 스크롤할 수 있습니다.</p><div class="tablewrap market-table"><table><thead><tr><th>일자</th><th>담당자</th><th>지점</th><th>지역</th><th>상권</th><th>판촉인원</th><th>방문업체</th><th>추가</th><th>전환</th>${products.map(name=>`<th>${esc(name)}</th>`).join('')}<th>무학</th><th>전체</th><th>음용비</th><th>출처</th><th>작업</th></tr></thead><tbody id="marketRows"></tbody></table></div><p id="marketStatus" class="market-note market-status" role="status"></p></section>
     </section>`);
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   $('#marketYear').value=today.slice(0,4); $('#marketFrom').value=today.slice(0,4)+'-01'; $('#marketTo').value=today.slice(0,7); $('#marketListMonth').value=today.slice(0,7); $('#marketDate').value=today;
@@ -108,7 +109,7 @@
       if(doc.kind==='workbook' && Array.isArray(doc.rows)) result.push(...doc.rows.map(row=>({...row,source:'엑셀'})));
       else if(doc.kind==='manual' && doc.row) result.push({...doc.row,source:'직접 입력',id:doc.id});
     }
-    return result;
+    return result.filter(row=>!isTeamArea(row.area));
   }
   async function load() {
     if(window.parent===window || typeof window.parent.portalMarketList!=='function') throw new Error('공유 포털에 다시 로그인해 주세요.');
@@ -138,7 +139,7 @@
     const delta=a?.rate != null&&b?.rate != null?b.rate-a.rate:null, change=delta != null&&a.rate!==0?delta/a.rate*100:null;
     $('#marketComparison').textContent=`${from || '-'} → ${to || '-'}: ${a?.rate == null?'-':number(a.rate)+'%'} → ${b?.rate == null?'-':number(b.rate)+'%'} · 증감 ${delta==null?'-':number(delta)+'%p'} · 증감률 ${change==null?'-':number(change)+'%'} (기준값 0 또는 자료 없음은 증감률 미표시)`;
     const list=rows.filter(row=>row.date.startsWith($('#marketListMonth').value)).sort((a,b)=>b.date.localeCompare(a.date)||a.area.localeCompare(b.area,'ko'));
-    $('#marketRows').innerHTML=list.length?list.map(row=>`<tr><td>${esc(row.date)}</td><td>${esc(row.manager)}</td><td>${esc(row.branch)}</td><td>${esc(row.district)}</td><td>${esc(row.team)}</td><td>${esc(row.area)}</td><td>${number(row.staff)}</td><td>${number(row.visited)}</td><td>${number(row.additional)}</td><td>${number(row.conversion)}</td>${products.map((_,i)=>`<td>${number(row.quantities[i])}</td>`).join('')}<td>${number(row.muhak)}</td><td>${number(row.total)}</td><td>${ratio(row)==null?'-':number(ratio(row))+'%'}</td><td>${esc(row.source)}</td><td>${admin&&row.id?`<button class="btn" type="button" data-market-edit="${esc(row.id)}">수정</button> <button class="btn delete" type="button" data-market-delete="${esc(row.id)}">삭제</button>`:'-'}</td></tr>`).join(''):`<tr><td colspan="${products.length+15}" class="empty">해당 월의 자료가 없습니다.</td></tr>`;
+    $('#marketRows').innerHTML=list.length?list.map(row=>`<tr><td>${esc(row.date)}</td><td>${esc(row.manager)}</td><td>${esc(row.branch)}</td><td>${esc(row.district)}</td><td>${esc(row.area)}</td><td>${number(row.staff)}</td><td>${number(row.visited)}</td><td>${number(row.additional)}</td><td>${number(row.conversion)}</td>${products.map((_,i)=>`<td>${number(row.quantities[i])}</td>`).join('')}<td>${number(row.muhak)}</td><td>${number(row.total)}</td><td>${ratio(row)==null?'-':number(ratio(row))+'%'}</td><td>${esc(row.source)}</td><td>${admin&&row.id?`<button class="btn" type="button" data-market-edit="${esc(row.id)}">수정</button> <button class="btn delete" type="button" data-market-delete="${esc(row.id)}">삭제</button>`:'-'}</td></tr>`).join(''):`<tr><td colspan="${products.length+14}" class="empty">해당 월의 자료가 없습니다.</td></tr>`;
   }
   function open() {
     document.querySelectorAll('.page').forEach(page=>page.classList.toggle('active',page.id==='page-market-drinking'));
@@ -189,10 +190,10 @@
     let saved=false;
     try {
       const manager=$('#marketManager').value, date=$('#marketDate').value, area=$('#marketInputArea').value.trim(), names=getRoster().names;
-      if(!validDate(date)||!area||!names.includes(manager))throw new Error('날짜, 담당자, 상권을 확인해 주세요.');
+      if(!validDate(date)||!area||isTeamArea(area)||!names.includes(manager))throw new Error('날짜, 담당자, 상권을 확인해 주세요.');
       const read=id=>{const value=$('#'+id).value;const n=value===''?0:Number(value);if(!validNumber(n))throw new Error('숫자 항목을 확인해 주세요.');return n};
       const quantities=[...document.querySelectorAll('[data-market-product]')].map(input=>{const n=input.value===''?0:Number(input.value);if(!validNumber(n))throw new Error('제품별 테이블 수를 확인해 주세요.');return n});
-      const row={date,manager,area,branch:$('#marketBranch').value.trim(),district:$('#marketDistrict').value.trim(),team:$('#marketTeam').value.trim(),staff:read('marketStaff'),visited:read('marketVisited'),additional:read('marketAdditional'),conversion:read('marketConversion'),quantities,total:quantities.reduce((a,b)=>a+b,0),muhak:quantities.slice(0,5).reduce((a,b)=>a+b,0)};
+      const row={date,manager,area,branch:$('#marketBranch').value.trim(),district:$('#marketDistrict').value.trim(),staff:read('marketStaff'),visited:read('marketVisited'),additional:read('marketAdditional'),conversion:read('marketConversion'),quantities,total:quantities.reduce((a,b)=>a+b,0),muhak:quantities.slice(0,5).reduce((a,b)=>a+b,0)};
       const id=$('#marketId').value||'market-manual:'+crypto.randomUUID();
       busy=true;await window.parent.portalMarketSave([{id,kind:'manual',row}]);saved=true;reset();await load();status.textContent='자료를 저장했습니다.';
     }catch(error){status.textContent=(saved?'저장 완료, 재조회 실패: ':'저장 실패: ')+error.message}
@@ -204,7 +205,7 @@
       const doc=documents.find(item=>item.id===edit.dataset.marketEdit),row=doc?.row;if(!row)return;
       try{updateRoster();if(!getRoster().names.includes(row.manager))throw new Error('이 담당자는 현재 선택한 월의 판촉 명단에 없습니다. 실적관리에서 해당 월을 선택해 주세요.');
         $('#marketId').value=doc.id;$('#marketDate').value=row.date;$('#marketManager').value=row.manager;$('#marketInputArea').value=row.area;
-        for(const [id,field] of [['marketBranch','branch'],['marketDistrict','district'],['marketTeam','team'],['marketStaff','staff'],['marketVisited','visited'],['marketAdditional','additional'],['marketConversion','conversion']])$('#'+id).value=row[field]??'';
+        for(const [id,field] of [['marketBranch','branch'],['marketDistrict','district'],['marketStaff','staff'],['marketVisited','visited'],['marketAdditional','additional'],['marketConversion','conversion']])$('#'+id).value=row[field]??'';
         document.querySelectorAll('[data-market-product]').forEach((input,i)=>{input.value=row.quantities[i]});$('#marketForm').scrollIntoView({behavior:'smooth'});
       }catch(error){status.textContent=error.message}
     } else if(remove&&!busy&&confirm('직접 입력 자료를 삭제할까요?')){
@@ -216,8 +217,8 @@
     try{
       const rows=flatten().filter(row=>row.date.startsWith($('#marketListMonth').value));
       if(!rows.length)throw new Error('내려받을 자료가 없습니다.');
-      const data=[['일자','담당자','지점','지역','ML/MD','상권','판촉인원','방문업체 수','추가테이블','전환판촉',...products,'전체 테이블','무학 테이블','무학 음용비(%)','출처'],
-        ...rows.map(row=>[row.date,row.manager,row.branch,row.district,row.team,row.area,row.staff,row.visited,row.additional,row.conversion,...row.quantities,row.total,row.muhak,ratio(row),row.source])];
+      const data=[['일자','담당자','지점','지역','상권','판촉인원','방문업체 수','추가테이블','전환판촉',...products,'전체 테이블','무학 테이블','무학 음용비(%)','출처'],
+        ...rows.map(row=>[row.date,row.manager,row.branch,row.district,row.area,row.staff,row.visited,row.additional,row.conversion,...row.quantities,row.total,row.muhak,ratio(row),row.source])];
       const workbook=XLSX.utils.book_new();XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet(data),'상권 음용비');XLSX.writeFile(workbook,`상권음용비_${$('#marketListMonth').value}.xlsx`);
     }catch(error){status.textContent='엑셀 내려받기 실패: '+error.message}
   });

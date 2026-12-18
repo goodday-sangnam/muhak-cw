@@ -57,7 +57,8 @@ test('공유 저장은 관리자만 허용하고 직접 입력 삭제만 허용�
 test('실제 첨부 파일에서 진영진만 읽는다',{skip:!fs.existsSync('/root/.copilot/uploads/2026-12-18-530da655/26_26.12.17.xlsx')},()=>{
   const file=fs.readFileSync('/root/.copilot/uploads/2026-12-18-530da655/26_26.12.17.xlsx');
   const parsed=parseWorkbook(xlsx.read(file,{type:'buffer'}),['진영진'],xlsx);
-  assert.equal(parsed.rows.length,213);
+  assert.equal(parsed.rows.length,141);
+  assert.ok(parsed.rows.every(row=>!/대판팀|행사팀/.test(row.area)));
   assert.ok(parsed.rows.every(row=>row.manager==='진영진'));
   assert.equal(parsed.rows[0].total,136);
   assert.equal(parsed.rows[0].muhak,62);
